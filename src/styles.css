@@ -152,28 +152,28 @@ input {
 
 /* ---------- 출발/도착 ---------- */
 .places {
-  display: flex;
-  gap: 8px;
-  align-items: center;
+  display: grid;
+  gap: 4px;
 }
 
-.places-fields {
-  flex: 1;
-  min-width: 0;
-  display: grid;
-  gap: 12px;
+.swap-row {
+  display: flex;
+  justify-content: flex-end;
 }
 
 .swap {
-  flex: none;
-  width: 48px;
-  height: 48px;
-  margin-top: 28px;
-  border-radius: 12px;
+  min-height: 44px;
+  padding: 6px 14px;
+  border-radius: 999px;
   border: 1px solid var(--field);
   background: #fff;
-  font-size: 22px;
+  font-size: 16px;
+  font-weight: 600;
   cursor: pointer;
+}
+
+.swap span {
+  font-size: 18px;
 }
 
 .swap:hover {
@@ -273,35 +273,24 @@ input {
   color: var(--sub);
 }
 
-/* ---------- 빠른 선택 ---------- */
-.quick {
-  margin-top: 16px;
-}
-
-.quick-label {
-  margin: 0 0 8px;
-  font-size: 15px;
-  color: var(--sub);
-}
-
-.quick-label b {
-  color: var(--ink);
-}
-
+/* ---------- 자주 가는 곳 (각 입력칸 아래) ---------- */
 .chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 6px;
+  margin-top: 8px;
 }
 
 .chip {
+  flex: none;
   min-height: 44px;
-  padding: 8px 16px;
+  padding: 8px 14px;
   border-radius: 999px;
   border: 1px solid var(--field);
   background: #fff;
   font-size: 17px;
   cursor: pointer;
+  white-space: nowrap;
 }
 
 .chip:hover {
@@ -587,11 +576,34 @@ input {
   border-radius: 50%;
 }
 
-.dot-start {
+.dot-easy {
   background: #1d7a52;
 }
 
-.dot-end {
+.dot-hard {
+  background: #d9822b;
+}
+
+.dot-very-hard {
+  background: #c4321c;
+}
+
+.flag {
+  display: inline-block;
+  font-style: normal;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  padding: 4px 7px;
+  border-radius: 6px;
+  color: #fff;
+}
+
+.flag-start {
+  background: #1d7a52;
+}
+
+.flag-end {
   background: #b42318;
 }
 
@@ -644,8 +656,33 @@ input {
   color: var(--sub);
 }
 
-.blocked-list {
+.blocked-none {
   margin: 10px 0 0;
+}
+
+.blocked-group {
+  margin-top: 14px;
+}
+
+.blocked-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 0 0 6px;
+  font-size: 17px;
+}
+
+.tier-hard {
+  color: #8a4c05;
+}
+
+.tier-very-hard {
+  color: var(--bad);
+}
+
+.blocked-list {
+  margin: 0;
   padding: 0;
   list-style: none;
   columns: 2 260px;
@@ -653,9 +690,25 @@ input {
 }
 
 .blocked-list li {
-  padding: 6px 0;
   border-top: 1px solid var(--line);
   break-inside: avoid;
+}
+
+.blocked-item {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 9px 4px;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  font-size: 17px;
+  line-height: 1.4;
+}
+
+.blocked-item:hover {
+  background: #f6f5f1;
 }
 
 .foot {

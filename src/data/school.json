@@ -1,11 +1,12 @@
 {
  "meta": {
-  "id_format": "첫 글자 B=건물/R=야외, 둘째 글자 건물(W우암 Y예지 U융합 E의행 C창의 R야외), 셋째 층, 넷째 같은 층 내 번호",
+  "id_format": "첫 글자 B=건물/R=야외, 둘째 글자 건물(W우암 Y예지 U융합 E의행 C창의 N신관 R야외), 셋째 층, 넷째 같은 층 내 번호",
   "coords": "x,z=평면 위치, y=높이(대략). 3D 시각화용 근사값이라 경사 방향과 몇 군데 어긋남",
   "distance": "원본 거리 값(단위 미상, 걸음 수로 추정). paren=원본 괄호 안 숫자(의미 미상)",
   "kinds": "flat 평지 / stairs 계단 / slope 경사 / elevator 엘리베이터",
   "rise": "a→b 방향 기준 +1 올라감 / -1 내려감 / 0 평지. b→a는 부호 반대",
-  "label_full": "약어 풀이는 추측 — 확인 필요"
+  "label_full": "약어 풀이는 추측 — 확인 필요",
+  "updates": "VR실·시청각실 이름 추가, 예지 3층 체육관→물실 정정 및 체육관 추가(외강과 연결), 남사 4·5층, 게스트하우스·신관(남사에서 계단 조금 위, 창의 엘리베이터 연결), 도서관 추가. 새 구간 거리는 추정값"
  },
  "nodes": [
   {
@@ -98,8 +99,8 @@
    "outdoor": false,
    "floor": 1,
    "idx": 0,
-   "label": "",
-   "label_full": "",
+   "label": "VR실",
+   "label_full": "VR실",
    "x": -6.0,
    "y": 2.0,
    "z": 3.0
@@ -122,8 +123,8 @@
    "outdoor": false,
    "floor": 1,
    "idx": 2,
-   "label": "",
-   "label_full": "",
+   "label": "시청각실",
+   "label_full": "시청각실",
    "x": -2.0,
    "y": 2.0,
    "z": 3.0
@@ -182,8 +183,8 @@
    "outdoor": false,
    "floor": 3,
    "idx": 2,
-   "label": "체육관",
-   "label_full": "체육관",
+   "label": "물실",
+   "label_full": "물리 실험실",
    "x": -2.0,
    "y": 4.0,
    "z": 0.0
@@ -571,6 +572,90 @@
    "x": 0.0,
    "y": -3.0,
    "z": -2.0
+  },
+  {
+   "id": "BY33",
+   "building": "예지",
+   "outdoor": false,
+   "floor": 3,
+   "idx": 3,
+   "label": "체육관",
+   "label_full": "체육관",
+   "x": 2.0,
+   "y": 4.0,
+   "z": 0.0
+  },
+  {
+   "id": "BU21",
+   "building": "융합",
+   "outdoor": false,
+   "floor": 2,
+   "idx": 1,
+   "label": "도서관",
+   "label_full": "도서관",
+   "x": 4.0,
+   "y": 2.0,
+   "z": -1.0
+  },
+  {
+   "id": "BE40",
+   "building": "의행",
+   "outdoor": false,
+   "floor": 4,
+   "idx": 0,
+   "label": "남사",
+   "label_full": "남학생 기숙사",
+   "x": 2.0,
+   "y": 6.0,
+   "z": 2.0
+  },
+  {
+   "id": "BE50",
+   "building": "의행",
+   "outdoor": false,
+   "floor": 5,
+   "idx": 0,
+   "label": "남사",
+   "label_full": "남학생 기숙사",
+   "x": 2.0,
+   "y": 8.0,
+   "z": 2.0
+  },
+  {
+   "id": "BN30",
+   "building": "신관",
+   "outdoor": false,
+   "floor": 3,
+   "idx": 0,
+   "label": "게스트하우스",
+   "label_full": "게스트하우스",
+   "x": 4.0,
+   "y": 5.0,
+   "z": -1.0
+  },
+  {
+   "id": "BN40",
+   "building": "신관",
+   "outdoor": false,
+   "floor": 4,
+   "idx": 0,
+   "label": "신관",
+   "label_full": "신관",
+   "x": 4.0,
+   "y": 7.0,
+   "z": -1.0
+  },
+  {
+   "id": "BN50",
+   "building": "신관",
+   "outdoor": false,
+   "floor": 5,
+   "idx": 0,
+   "label": "신관",
+   "label_full": "신관",
+   "x": 4.0,
+   "y": 9.0,
+   "z": -1.0
   }
  ],
  "edges": [
@@ -1230,6 +1315,105 @@
    "kind": "elevator",
    "rise": 1,
    "note": "엘리베이터 (사용자 추가). 거리 10은 임의값"
+  },
+  {
+   "a": "BY31",
+   "b": "BY33",
+   "distance": 27,
+   "paren": null,
+   "kind": "flat",
+   "rise": 0,
+   "note": "물강에서 물실 반대쪽 체육관. 거리 추정(아래층 지강–자습실 27 기준)"
+  },
+  {
+   "a": "BY33",
+   "b": "BU30",
+   "distance": 34,
+   "paren": null,
+   "kind": "flat",
+   "rise": 0,
+   "note": "체육관–외강 연결. 거리 추정(아래층 자습실–외강 34 기준)"
+  },
+  {
+   "a": "BU20",
+   "b": "BU21",
+   "distance": 15,
+   "paren": null,
+   "kind": "flat",
+   "rise": 0,
+   "note": "외강 옆 도서관(창의입구 바로 위). 거리 추정"
+  },
+  {
+   "a": "BE30",
+   "b": "BE40",
+   "distance": 12,
+   "paren": null,
+   "kind": "stairs",
+   "rise": 1,
+   "note": "남사 3→4층. 거리 추정(점호–남사 12 기준)"
+  },
+  {
+   "a": "BE40",
+   "b": "BE50",
+   "distance": 12,
+   "paren": null,
+   "kind": "stairs",
+   "rise": 1,
+   "note": "남사 4→5층. 거리 추정(점호–남사 12 기준)"
+  },
+  {
+   "a": "BE30",
+   "b": "BN30",
+   "distance": 15,
+   "paren": null,
+   "kind": "stairs",
+   "rise": 1,
+   "note": "남사 3층에서 계단 조금 올라가 게스트하우스. 거리 추정"
+  },
+  {
+   "a": "BE40",
+   "b": "BN40",
+   "distance": 15,
+   "paren": null,
+   "kind": "stairs",
+   "rise": 1,
+   "note": "남사 4층에서 계단 조금 올라가 신관. 거리 추정"
+  },
+  {
+   "a": "BE50",
+   "b": "BN50",
+   "distance": 15,
+   "paren": null,
+   "kind": "stairs",
+   "rise": 1,
+   "note": "남사 5층에서 계단 조금 올라가 신관. 거리 추정"
+  },
+  {
+   "a": "BC40",
+   "b": "BN30",
+   "distance": 10,
+   "paren": null,
+   "kind": "elevator",
+   "rise": 1,
+   "note": "창의 엘리베이터가 신관까지 연결. 거리 10은 임의값"
+  },
+  {
+   "a": "BN30",
+   "b": "BN40",
+   "distance": 10,
+   "paren": null,
+   "kind": "elevator",
+   "rise": 1,
+   "note": "창의 엘리베이터가 신관까지 연결. 거리 10은 임의값"
+  },
+  {
+   "a": "BN40",
+   "b": "BN50",
+   "distance": 10,
+   "paren": null,
+   "kind": "elevator",
+   "rise": 1,
+   "note": "창의 엘리베이터가 신관까지 연결. 거리 10은 임의값"
   }
  ],
  "timetable": {

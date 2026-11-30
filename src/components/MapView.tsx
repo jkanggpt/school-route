@@ -1,11 +1,20 @@
 import { useCallback, useEffect, useRef } from 'react';
-import { graph, type Kind, type Leg } from '../lib/graph';
+import { difficultyOf, graph, type Difficulty, type Kind, type Leg } from '../lib/graph';
 
 interface Props {
   legs: Leg[];
   from: string | null;
   to: string | null;
+  /** 출발점 기준 최소 계단 수 (없으면 회색) */
+  counts: Map<string, number> | null;
 }
+
+/** 장소 색: 초록=쉬움, 주황=힘듦, 빨강=어려움 */
+export const TIER_COLOR: Record<Difficulty, string> = {
+  easy: '#1d7a52',
+  hard: '#d9822b',
+  'very-hard': '#c4321c',
+};
 
 const COLOR: Record<Kind, string> = {
   flat: '#2f5fd0',
@@ -59,18 +68,18 @@ function fitScale(W: number, H: number): number {
   return Math.min((W / 2 - 22) / EXTENT.x, (H / 2 - 18) / EXTENT.y);
 }
 
-export default function MapView({ legs, from, to }: Props) {
+export default function MapView({ legs, from, to, counts }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const view = useRef({ yaw: -0.6, pitch: DEFAULT_PITCH });
-  const dataRef = useRef({ legs, from, to });
-  dataRef.current = { legs, from, to };
+  const dataRef = useRef({ legs, from, to, counts });
+  dataRef.current = { legs, from, to, counts };
 
   const draw = useCallback(() => {
     const cv = canvasRef.current;
     if (!cv) return;
     const ctx = cv.getContext('2d');
     if (!ctx) return;
-    const { legs, from, to } = dataRef.current;
+    const { legs, from, to, counts } = dataRef.current;
     const W = cv.clientWidth;
     const H = cv.clientHeight;
     if (!W || !H) return;
@@ -124,33 +133,59 @@ export default function MapView({ legs, from, to }: Props) {
     for (const l of legs) line(l.from, l.to, COLOR[l.kind], 6, DASH[l.kind]);
     ctx.setLineDash([]);
 
-    // 노드
+    // 노드: 출발점 기준 난이도 색 (이름 있는 장소는 크게)
+    const FONT = 'system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
     for (const n of graph.nodes) {
       const [x, y] = P(n.id);
       const hit = onPath.has(n.id);
-      ctx.globalAlpha = !hasRoute || hit ? 1 : 0.4;
-      ctx.fillStyle = hit ? '#1f1e1c' : '#8a8880';
-      ctx.beginPath();
-      ctx.arc(x, y, hit ? 4.5 : 3, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.globalAlpha = 1;
-
-    // 출발(초록) / 도착(빨강)
-    const pin = (id: string | null, color: string) => {
-      if (!id || !graph.byId.has(id)) return;
-      const [x, y] = P(id);
+      const c = counts?.get(n.id);
+      const color = c === undefined ? '#8a8880' : TIER_COLOR[difficultyOf(c)];
+      const r = (n.label ? 5 : 3) + (hit ? 1.5 : 0);
+      ctx.globalAlpha = !hasRoute || hit ? 1 : 0.7;
       ctx.fillStyle = '#ffffff';
       ctx.beginPath();
-      ctx.arc(x, y, 10, 0, Math.PI * 2);
+      ctx.arc(x, y, r + 1.5, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = color;
       ctx.beginPath();
-      ctx.arc(x, y, 8, 0, Math.PI * 2);
+      ctx.arc(x, y, r, 0, Math.PI * 2);
       ctx.fill();
+      if (hit) {
+        ctx.strokeStyle = '#1f1e1c';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+    }
+    ctx.globalAlpha = 1;
+
+    // 출발 / 도착: 노드 위에 꼬리표
+    const flag = (id: string | null, text: string, color: string) => {
+      if (!id || !graph.byId.has(id)) return;
+      const [x, y] = P(id);
+      ctx.font = `700 13px ${FONT}`;
+      const w = ctx.measureText(text).width + 14;
+      const h = 22;
+      const top = y - h - 12;
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      if (typeof ctx.roundRect === 'function') ctx.roundRect(x - w / 2, top, w, h, 6);
+      else ctx.rect(x - w / 2, top, w, h);
+      ctx.moveTo(x - 5, top + h);
+      ctx.lineTo(x, top + h + 7);
+      ctx.lineTo(x + 5, top + h);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.textBaseline = 'middle';
+      ctx.textAlign = 'center';
+      ctx.fillText(text, x, top + h / 2 + 0.5);
+      ctx.textAlign = 'start';
+      // 노드 테두리 강조
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(x, y, 9, 0, Math.PI * 2);
+      ctx.stroke();
     };
-    pin(from, '#1d7a52');
-    pin(to, '#b42318');
 
     // 이름: 경로 위 장소(없으면 전체)를 표시
     ctx.textBaseline = 'bottom';
@@ -162,18 +197,28 @@ export default function MapView({ legs, from, to }: Props) {
       if (!show) continue;
       const [x, y] = P(n.id);
       const strong = isEnd || onPath.has(n.id);
-      ctx.font = `${strong ? '700 14px' : '12px'} system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif`;
+      ctx.font = `${strong ? '700 14px' : '12px'} ${FONT}`;
+      // 오른쪽 끝에서 잘리면 왼쪽에, 출발/도착 꼬리표가 있으면 꼬리표에 안 가리게 노드 옆 가운데에
+      const tw = ctx.measureText(n.label).width;
+      const left = x + 9 + tw > W - 4;
+      const gap = isEnd ? 13 : 9;
+      const lx = left ? x - gap - tw : x + gap;
+      const ly = isEnd ? y + 5 : y - 6;
       ctx.strokeStyle = 'rgba(255,255,255,0.92)';
       ctx.lineWidth = 4;
-      ctx.strokeText(n.label, x + 9, y - 6);
+      ctx.strokeText(n.label, lx, ly);
       ctx.fillStyle = strong ? '#1f1e1c' : '#5f5e58';
-      ctx.fillText(n.label, x + 9, y - 6);
+      ctx.fillText(n.label, lx, ly);
     }
+
+    // 꼬리표는 이름 위에 그린다
+    flag(from, '출발', '#1d7a52');
+    flag(to, '도착', '#b42318');
   }, []);
 
   useEffect(() => {
     draw();
-  }, [legs, from, to, draw]);
+  }, [legs, from, to, counts, draw]);
 
   useEffect(() => {
     const cv = canvasRef.current;

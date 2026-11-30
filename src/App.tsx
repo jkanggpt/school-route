@@ -1,7 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import Combobox from './components/Combobox';
+import Combobox, { type QuickPick } from './components/Combobox';
 import MapView from './components/MapView';
-import { candidateOf, describe, graph, MODES, route, unreachable, type Kind, type Mode, type RouteResult } from './lib/graph';
+import {
+  candidateOf,
+  describe,
+  difficultyOf,
+  graph,
+  MODES,
+  route,
+  stairCounts,
+  type Kind,
+  type Mode,
+  type RouteResult,
+} from './lib/graph';
 
 const MODE_INFO: Record<Mode, { title: string; sub: string }> = {
   'no-stairs': { title: '계단 불가', sub: '휠체어·카트' },
@@ -11,7 +22,7 @@ const MODE_INFO: Record<Mode, { title: string; sub: string }> = {
 
 const TAG: Record<Kind, string> = { flat: '평지', stairs: '계단', slope: '경사로', elevator: '엘리베이터' };
 
-const QUICK = [
+const QUICK: QuickPick[] = [
   { id: 'BY11', label: '예지로비' },
   { id: 'BE21', label: '식당' },
   { id: 'BY12', label: '행정실' },
@@ -70,13 +81,23 @@ export default function App() {
   const [from, setFrom] = useState<string | null>(initial.from);
   const [to, setTo] = useState<string | null>(initial.to);
   const [mode, setMode] = useState<Mode>(initial.mode);
-  const [target, setTarget] = useState<'from' | 'to'>('to');
   const [toast, setToast] = useState('');
   const toastTimer = useRef<number>();
 
   const result = useMemo(() => (from && to ? route(from, to, mode) : null), [from, to, mode]);
   const steps = useMemo(() => (result ? describe(result.legs) : []), [result]);
-  const blocked = useMemo(() => unreachable(HOME), []);
+  // 출발점 기준 최소 계단 수 → 지도 색과 '계단 없이 갈 수 없는 곳' 목록에 같이 쓴다
+  const counts = useMemo(() => (from ? stairCounts(from) : null), [from]);
+  const blocked = useMemo(() => {
+    if (!counts) return { hard: [], veryHard: [] };
+    const named = graph.nodes.filter((n) => n.label && (counts.get(n.id) ?? Infinity) > 0);
+    return {
+      hard: named.filter((n) => difficultyOf(counts.get(n.id)!) === 'hard'),
+      veryHard: named.filter((n) => difficultyOf(counts.get(n.id)!) === 'very-hard'),
+    };
+  }, [counts]);
+  const blockedCount = blocked.hard.length + blocked.veryHard.length;
+  const resultRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     window.history.replaceState(null, '', buildUrl(from, to, mode));
@@ -89,9 +110,9 @@ export default function App() {
     toastTimer.current = window.setTimeout(() => setToast(''), 2500);
   };
 
-  const pick = (id: string) => {
-    if (target === 'from') setFrom(id);
-    else setTo(id);
+  const goTo = (id: string) => {
+    setTo(id);
+    resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   return (
@@ -121,60 +142,37 @@ export default function App() {
         </fieldset>
 
         <div className="places">
-          <div className="places-fields">
-            <Combobox
-              label="출발"
-              value={from}
-              onChange={setFrom}
-              onFocus={() => setTarget('from')}
-              placeholder="어디에서 출발하나요?"
-            />
-            <Combobox
-              label="도착"
-              value={to}
-              onChange={setTo}
-              onFocus={() => setTarget('to')}
-              placeholder="장소, 층, 초성(ㅅㄷ)으로 검색"
-            />
+          <Combobox
+            label="출발"
+            value={from}
+            onChange={setFrom}
+            placeholder="출발지 검색 (장소, 층, 초성)"
+            quick={QUICK}
+          />
+          <div className="swap-row">
+            <button
+              type="button"
+              className="swap"
+              aria-label="출발과 도착 바꾸기"
+              onClick={() => {
+                setFrom(to);
+                setTo(from);
+              }}
+            >
+              <span aria-hidden="true">⇅</span> 출발↔도착 바꾸기
+            </button>
           </div>
-          <button
-            type="button"
-            className="swap"
-            aria-label="출발과 도착 바꾸기"
-            title="출발과 도착 바꾸기"
-            onClick={() => {
-              setFrom(to);
-              setTo(from);
-            }}
-          >
-            <span aria-hidden="true">⇅</span>
-          </button>
-        </div>
-
-        <div className="quick">
-          <p className="quick-label" id="quick-label">
-            자주 가는 곳 → <b>{target === 'from' ? '출발' : '도착'}</b>에 넣기
-          </p>
-          <div className="chips" role="group" aria-labelledby="quick-label">
-            {QUICK.map((q) => {
-              const on = (target === 'from' ? from : to) === q.id;
-              return (
-                <button
-                  key={q.id}
-                  type="button"
-                  className={'chip' + (on ? ' is-on' : '')}
-                  aria-pressed={on}
-                  onClick={() => pick(q.id)}
-                >
-                  {q.label}
-                </button>
-              );
-            })}
-          </div>
+          <Combobox
+            label="도착"
+            value={to}
+            onChange={setTo}
+            placeholder="도착지 검색 (예: 식당, ㅅㄷ, 3층)"
+            quick={QUICK}
+          />
         </div>
       </section>
 
-      <section className="card result" aria-live="polite" aria-label="경로 결과">
+      <section ref={resultRef} className="card result" aria-live="polite" aria-label="경로 결과">
         <Result from={from} to={to} mode={mode} result={result} steps={steps} onShare={share} />
         <p className="toast" role="status">
           {toast}
@@ -183,14 +181,19 @@ export default function App() {
 
       <section className="card" aria-label="3D 지도">
         <h2 className="card-title">3D 지도</h2>
-        <MapView legs={result?.legs ?? []} from={from} to={to} />
+        <MapView legs={result?.legs ?? []} from={from} to={to} counts={counts} />
         <ul className="legend" aria-label="지도 범례">
           <li><i className="lg lg-route" />내 경로</li>
           <li><i className="lg lg-stairs" />계단</li>
           <li><i className="lg lg-slope" />경사로</li>
           <li><i className="lg lg-elev" />엘리베이터</li>
-          <li><i className="dot dot-start" />출발</li>
-          <li><i className="dot dot-end" />도착</li>
+          <li><i className="flag flag-start">출발</i></li>
+          <li><i className="flag flag-end">도착</i></li>
+        </ul>
+        <ul className="legend" aria-label="장소 색 (출발점 기준)">
+          <li><i className="dot dot-easy" />쉬움 · 계단 없이</li>
+          <li><i className="dot dot-hard" />힘듦 · 계단 1구간</li>
+          <li><i className="dot dot-very-hard" />어려움 · 계단 2구간 이상</li>
         </ul>
         <p className="hint">드래그해서 돌려보세요 (지도를 선택하고 방향키로도 돌릴 수 있어요)</p>
       </section>
@@ -198,20 +201,44 @@ export default function App() {
       <section className="card">
         <details className="blocked">
           <summary>
-            계단 없이 갈 수 없는 곳 <span className="count">{blocked.length}곳</span>
-            <span className="summary-sub">예지로비 기준</span>
+            계단 없이 갈 수 없는 곳{' '}
+            {from && <span className="count">{blockedCount}곳</span>}
+            <span className="summary-sub">{from ? `${nameOf(from)}에서 출발할 때` : '출발지를 고르면 보여드려요'}</span>
           </summary>
-          <ul className="blocked-list">
-            {blocked.map((n) => {
-              const c = candidateOf(n.id)!;
-              return (
-                <li key={n.id}>
-                  <span>{c.title}</span>
-                  <span className="opt-where"> · {c.where}</span>
-                </li>
-              );
-            })}
-          </ul>
+          {from && blockedCount === 0 && <p className="blocked-none">계단 없이 모든 곳에 갈 수 있어요.</p>}
+          {from &&
+            ([
+              ['hard', '힘듦 — 계단 1구간을 지나야 해요', blocked.hard],
+              ['very-hard', '어려움 — 계단 2구간 이상 지나야 해요', blocked.veryHard],
+            ] as const).map(([tier, heading, list]) =>
+              list.length ? (
+                <div key={tier} className="blocked-group">
+                  <h3 className={`blocked-heading tier-${tier}`}>
+                    <i className={`dot dot-${tier}`} aria-hidden="true" />
+                    {heading} <span className="summary-sub">{list.length}곳</span>
+                  </h3>
+                  <ul className="blocked-list">
+                    {list.map((n) => {
+                      const c = candidateOf(n.id)!;
+                      return (
+                        <li key={n.id}>
+                          <button
+                            type="button"
+                            className="blocked-item"
+                            onClick={() => goTo(n.id)}
+                            aria-label={`${c.text}, 도착지로 정하기`}
+                          >
+                            <span>{c.title}</span>
+                            <span className="opt-where"> · {c.where}</span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              ) : null,
+            )}
+          {from && blockedCount > 0 && <p className="hint">장소를 누르면 도착지로 정해서 계단을 가장 적게 지나는 길을 보여드려요.</p>}
         </details>
       </section>
 

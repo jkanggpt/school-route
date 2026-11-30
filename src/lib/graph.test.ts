@@ -1,5 +1,5 @@
 import { describe as suite, expect, it } from 'vitest';
-import { buildGraph, describe, fuzzyIndexOf, route, search, unreachable } from './graph';
+import { buildGraph, describe, difficultyOf, fuzzyIndexOf, route, search, stairCounts, unreachable } from './graph';
 
 const g = buildGraph();
 const ids = (legs: { from: string; to: string }[]) =>
@@ -20,11 +20,25 @@ suite('route — 계단 불가', () => {
     expect(r.stairs).toBe(1);
   });
 
-  it('예지로비 → 물강: 경사로로 계단 없이 가능', () => {
+  it('예지로비 → 물강: 계단 없이 가능 (융합 엘리베이터 → 외강 → 체육관 경유)', () => {
     const r = route('BY11', 'BY31', 'no-stairs')!;
     expect(r.forced).toBe(false);
     expect(r.stairs).toBe(0);
+    expect(ids(r.legs)).toContain('BY33');
+  });
+
+  it('예지로비 → 물실: 경사로로 계단 없이 가능', () => {
+    const r = route('BY11', 'BY30', 'no-stairs')!;
+    expect(r.forced).toBe(false);
+    expect(r.stairs).toBe(0);
     expect(r.legs.some((l) => l.kind === 'slope')).toBe(true);
+  });
+
+  it('강당 → 신관 5층: 창의 엘리베이터 3층이 한 단계', () => {
+    const r = route('BC40', 'BN50', 'no-stairs')!;
+    const steps = describe(r.legs);
+    expect(steps).toHaveLength(1);
+    expect(steps[0].text).toContain('엘리베이터로 3층 올라가기');
   });
 
   it('예지로비 → 자습실: 융합 엘리베이터 이용', () => {
@@ -105,7 +119,14 @@ suite('search', () => {
 
   it('층 표기와 건물명으로 검색', () => {
     const r = search('예지 3층').map((c) => c.id);
-    expect(r.sort()).toEqual(['BY30', 'BY31', 'BY32']);
+    expect(r.sort()).toEqual(['BY30', 'BY31', 'BY32', 'BY33']);
+  });
+
+  it('새로 추가한 장소 검색', () => {
+    expect(search('ㅅㅊㄱ')[0].id).toBe('BW12');
+    expect(search('vr')[0].id).toBe('BW10');
+    expect(search('도서관')[0].id).toBe('BU21');
+    expect(search('신관').map((c) => c.id)).toEqual(expect.arrayContaining(['BN40', 'BN50']));
   });
 
   it('이름 없는 노드는 후보에서 제외', () => {
@@ -120,10 +141,29 @@ suite('search', () => {
 });
 
 suite('unreachable', () => {
-  it('예지로비 기준 계단 없이 못 가는 이름 있는 장소 23곳', () => {
+  it('예지로비 기준 계단 없이 못 가는 이름 있는 장소 28곳 (지도 업데이트 전 23곳 + 남사 4·5층, 게스트하우스, 신관 2곳)', () => {
     const list = unreachable('BY11');
-    expect(list).toHaveLength(23);
+    expect(list).toHaveLength(28);
     expect(list.map((n) => n.id)).toContain('BE21');
     expect(list.map((n) => n.id)).not.toContain('BY31');
+  });
+});
+
+suite('stairCounts / difficultyOf', () => {
+  it('출발점 기준 최소 계단 수로 쉬움/힘듦/어려움을 나눈다', () => {
+    const c = stairCounts('BY11');
+    expect(c.get('BY11')).toBe(0);
+    expect(c.get('BY22')).toBe(0);
+    expect(c.get('BE21')).toBe(1);
+    expect(c.get('BE50')).toBe(2);
+    expect(difficultyOf(c.get('BY22')!)).toBe('easy');
+    expect(difficultyOf(c.get('BE21')!)).toBe('hard');
+    expect(difficultyOf(c.get('BE50')!)).toBe('very-hard');
+  });
+
+  it('계단 0인 곳 = 계단 없이 갈 수 있는 곳', () => {
+    const c = stairCounts('BE30');
+    const blocked = new Set(unreachable('BE30').map((n) => n.id));
+    for (const n of g.nodes.filter((x) => x.label)) expect(blocked.has(n.id)).toBe(c.get(n.id)! > 0);
   });
 });

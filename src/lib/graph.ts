@@ -225,10 +225,8 @@ export function describe(legs: Leg[], g: Graph = graph): Step[] {
     if (l.kind === 'flat') {
       text = `${nm(end)}까지 이동`;
     } else if (l.kind === 'elevator') {
-      const a = g.byId.get(l.from)!;
-      const b = g.byId.get(end)!;
-      const floors = Math.abs(b.floor - a.floor) || run.length;
-      text = `엘리베이터로 ${floors}층 ${up ? '올라가기' : '내려가기'} → ${nm(end)}`;
+      // 엘리베이터 한 구간 = 한 층 (건물마다 층 번호 체계가 달라 구간 수로 센다)
+      text = `엘리베이터로 ${run.length}층 ${up ? '올라가기' : '내려가기'} → ${nm(end)}`;
     } else if (l.kind === 'stairs') {
       text = `계단으로 ${up ? '올라가기' : '내려가기'} → ${nm(end)}`;
     } else {
@@ -254,6 +252,35 @@ export function reachableWithoutStairs(start: string, g: Graph = graph): Set<str
     }
   }
   return seen;
+}
+
+/** start에서 각 장소까지 최소로 지나야 하는 계단 구간 수 (0-1 BFS). 못 가는 곳은 Infinity */
+export function stairCounts(start: string, g: Graph = graph): Map<string, number> {
+  const best = new Map<string, number>();
+  for (const n of g.nodes) best.set(n.id, Infinity);
+  if (!g.byId.has(start)) return best;
+  best.set(start, 0);
+  const deque: string[] = [start];
+  while (deque.length) {
+    const u = deque.shift()!;
+    const du = best.get(u)!;
+    for (const l of g.adj.get(u) ?? []) {
+      const w = l.kind === 'stairs' ? 1 : 0;
+      if (du + w < best.get(l.to)!) {
+        best.set(l.to, du + w);
+        if (w === 0) deque.unshift(l.to);
+        else deque.push(l.to);
+      }
+    }
+  }
+  return best;
+}
+
+export type Difficulty = 'easy' | 'hard' | 'very-hard';
+
+/** 초록=쉬움(계단 없이), 주황=힘듦(계단 1구간), 빨강=어려움(계단 2구간 이상) */
+export function difficultyOf(stairs: number): Difficulty {
+  return stairs === 0 ? 'easy' : stairs === 1 ? 'hard' : 'very-hard';
 }
 
 /** start에서 계단 없이는 도달할 수 없는 이름 있는 장소 */
@@ -303,7 +330,7 @@ export interface Candidate {
   score: number;
 }
 
-const BUILDING_ORDER = ['예지', '의행', '융합', '창의', '우암', '야외'];
+const BUILDING_ORDER = ['예지', '의행', '융합', '창의', '신관', '우암', '야외'];
 
 export function candidateOf(id: string, g: Graph = graph): Candidate | null {
   const n = g.byId.get(id);

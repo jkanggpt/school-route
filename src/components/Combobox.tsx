@@ -1,15 +1,20 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { candidateOf, search } from '../lib/graph';
 
+export interface QuickPick {
+  id: string;
+  label: string;
+}
+
 interface Props {
   label: string;
   value: string | null;
   onChange: (id: string | null) => void;
-  onFocus?: () => void;
   placeholder?: string;
+  quick?: QuickPick[];
 }
 
-export default function Combobox({ label, value, onChange, onFocus, placeholder }: Props) {
+export default function Combobox({ label, value, onChange, placeholder, quick = [] }: Props) {
   const uid = useId();
   const inputId = `${uid}-input`;
   const listId = `${uid}-list`;
@@ -18,19 +23,11 @@ export default function Combobox({ label, value, onChange, onFocus, placeholder 
 
   const selected = value ? candidateOf(value) : null;
   const [open, setOpen] = useState(false);
+  // 목록이 열려 있는 동안만 쓰는 검색어. 열 때마다 비워서 바로 새로 검색할 수 있게 한다
   const [query, setQuery] = useState('');
-  const [dirty, setDirty] = useState(false); // 사용자가 타이핑했는가
   const [active, setActive] = useState(0);
 
-  const options = useMemo(() => search(dirty ? query : ''), [dirty, query]);
-
-  // 선택이 바뀌면(외부에서 포함) 입력창 표시를 맞춘다
-  useEffect(() => {
-    if (!open) {
-      setQuery(selected?.text ?? '');
-      setDirty(false);
-    }
-  }, [selected?.text, open]);
+  const options = useMemo(() => search(query), [query]);
 
   // 키보드로 이동한 항목이 보이게
   useEffect(() => {
@@ -40,24 +37,21 @@ export default function Combobox({ label, value, onChange, onFocus, placeholder 
   }, [active, open]);
 
   const openList = () => {
+    if (open) return;
+    setQuery('');
+    const i = value ? search('').findIndex((o) => o.id === value) : 0;
+    setActive(Math.max(0, i));
     setOpen(true);
-    if (!dirty) {
-      const i = value ? options.findIndex((o) => o.id === value) : 0;
-      setActive(Math.max(0, i));
-    }
   };
 
   const close = () => {
     setOpen(false);
-    setDirty(false);
-    setQuery(selected?.text ?? '');
+    setQuery('');
   };
 
   const choose = (id: string) => {
     onChange(id);
-    setOpen(false);
-    setDirty(false);
-    setQuery(candidateOf(id)?.text ?? '');
+    close();
   };
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -77,6 +71,7 @@ export default function Combobox({ label, value, onChange, onFocus, placeholder 
         if (open && options[active]) {
           e.preventDefault();
           choose(options[active].id);
+          inputRef.current?.blur();
         }
         break;
       case 'Escape':
@@ -91,7 +86,8 @@ export default function Combobox({ label, value, onChange, onFocus, placeholder 
     }
   };
 
-  const showClear = !!value || (dirty && query.length > 0);
+  const shown = open ? query : selected?.text ?? '';
+  const showClear = !!value || (open && query.length > 0);
 
   return (
     <div className="combo">
@@ -109,24 +105,19 @@ export default function Combobox({ label, value, onChange, onFocus, placeholder 
           aria-controls={listId}
           aria-autocomplete="list"
           aria-activedescendant={open && options[active] ? `${listId}-${active}` : undefined}
+          aria-description={selected ? `현재 ${selected.text}` : undefined}
           autoComplete="off"
           autoCorrect="off"
+          autoCapitalize="off"
           spellCheck={false}
-          enterKeyHint="done"
-          placeholder={placeholder}
-          value={query}
-          onFocus={(e) => {
-            onFocus?.();
-            e.currentTarget.select();
-            openList();
-          }}
-          onClick={() => {
-            if (!open) openList();
-          }}
+          enterKeyHint="search"
+          placeholder={open && selected ? selected.text : placeholder}
+          value={shown}
+          onFocus={openList}
+          onClick={openList}
           onBlur={close}
           onChange={(e) => {
             setQuery(e.target.value);
-            setDirty(true);
             setActive(0);
             setOpen(true);
           }}
@@ -141,10 +132,9 @@ export default function Combobox({ label, value, onChange, onFocus, placeholder 
             onClick={() => {
               onChange(null);
               setQuery('');
-              setDirty(true);
               setActive(0);
-              inputRef.current?.focus();
               setOpen(true);
+              inputRef.current?.focus();
             }}
           >
             ×
@@ -170,7 +160,10 @@ export default function Combobox({ label, value, onChange, onFocus, placeholder 
                 aria-selected={i === active}
                 className={'combo-option' + (i === active ? ' is-active' : '') + (o.id === value ? ' is-selected' : '')}
                 onMouseMove={() => setActive(i)}
-                onClick={() => choose(o.id)}
+                onClick={() => {
+                  choose(o.id);
+                  inputRef.current?.blur();
+                }}
               >
                 <span className="opt-title">{o.title}</span>
                 <span className="opt-where"> · {o.where}</span>
@@ -179,6 +172,24 @@ export default function Combobox({ label, value, onChange, onFocus, placeholder 
           </ul>
         )}
       </div>
+      {quick.length > 0 && (
+        <div className="chips" role="group" aria-label={`${label} 자주 가는 곳`}>
+          {quick.map((q) => {
+            const on = value === q.id;
+            return (
+              <button
+                key={q.id}
+                type="button"
+                className={'chip' + (on ? ' is-on' : '')}
+                aria-pressed={on}
+                onClick={() => onChange(q.id)}
+              >
+                {q.label}
+              </button>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
