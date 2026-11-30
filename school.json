@@ -1,0 +1,1447 @@
+{
+ "meta": {
+  "id_format": "첫 글자 B=건물/R=야외, 둘째 글자 건물(W우암 Y예지 U융합 E의행 C창의 R야외), 셋째 층, 넷째 같은 층 내 번호",
+  "coords": "x,z=평면 위치, y=높이(대략). 3D 시각화용 근사값이라 경사 방향과 몇 군데 어긋남",
+  "distance": "원본 거리 값(단위 미상, 걸음 수로 추정). paren=원본 괄호 안 숫자(의미 미상)",
+  "kinds": "flat 평지 / stairs 계단 / slope 경사 / elevator 엘리베이터",
+  "rise": "a→b 방향 기준 +1 올라감 / -1 내려감 / 0 평지. b→a는 부호 반대",
+  "label_full": "약어 풀이는 추측 — 확인 필요"
+ },
+ "nodes": [
+  {
+   "id": "BW40",
+   "building": "우암",
+   "outdoor": false,
+   "floor": 4,
+   "idx": 0,
+   "label": "사강",
+   "label_full": "사회 강의실",
+   "x": -6.0,
+   "y": 8.0,
+   "z": 3.0
+  },
+  {
+   "id": "BW41",
+   "building": "우암",
+   "outdoor": false,
+   "floor": 4,
+   "idx": 1,
+   "label": "국강",
+   "label_full": "국어 강의실",
+   "x": -2.0,
+   "y": 8.0,
+   "z": 3.0
+  },
+  {
+   "id": "BW30",
+   "building": "우암",
+   "outdoor": false,
+   "floor": 3,
+   "idx": 0,
+   "label": "수강",
+   "label_full": "수학 강의실",
+   "x": -6.0,
+   "y": 6.0,
+   "z": 3.0
+  },
+  {
+   "id": "BW31",
+   "building": "우암",
+   "outdoor": false,
+   "floor": 3,
+   "idx": 1,
+   "label": "수강",
+   "label_full": "수학 강의실",
+   "x": -2.0,
+   "y": 6.0,
+   "z": 3.0
+  },
+  {
+   "id": "BW20",
+   "building": "우암",
+   "outdoor": false,
+   "floor": 2,
+   "idx": 0,
+   "label": "미술",
+   "label_full": "미술실",
+   "x": -6.0,
+   "y": 4.0,
+   "z": 3.0
+  },
+  {
+   "id": "BW21",
+   "building": "우암",
+   "outdoor": false,
+   "floor": 2,
+   "idx": 1,
+   "label": "우암로비",
+   "label_full": "우암로비",
+   "x": -4.0,
+   "y": 4.0,
+   "z": 3.0
+  },
+  {
+   "id": "BW22",
+   "building": "우암",
+   "outdoor": false,
+   "floor": 2,
+   "idx": 2,
+   "label": "",
+   "label_full": "",
+   "x": -2.0,
+   "y": 4.0,
+   "z": 3.0
+  },
+  {
+   "id": "BW10",
+   "building": "우암",
+   "outdoor": false,
+   "floor": 1,
+   "idx": 0,
+   "label": "",
+   "label_full": "",
+   "x": -6.0,
+   "y": 2.0,
+   "z": 3.0
+  },
+  {
+   "id": "BW11",
+   "building": "우암",
+   "outdoor": false,
+   "floor": 1,
+   "idx": 1,
+   "label": "우암계단",
+   "label_full": "우암계단",
+   "x": -4.0,
+   "y": 2.0,
+   "z": 3.0
+  },
+  {
+   "id": "BW12",
+   "building": "우암",
+   "outdoor": false,
+   "floor": 1,
+   "idx": 2,
+   "label": "",
+   "label_full": "",
+   "x": -2.0,
+   "y": 2.0,
+   "z": 3.0
+  },
+  {
+   "id": "BY40",
+   "building": "예지",
+   "outdoor": false,
+   "floor": 4,
+   "idx": 0,
+   "label": "생실",
+   "label_full": "생명과학 실험실",
+   "x": -2.0,
+   "y": 6.0,
+   "z": 0.0
+  },
+  {
+   "id": "BY41",
+   "building": "예지",
+   "outdoor": false,
+   "floor": 4,
+   "idx": 1,
+   "label": "생강",
+   "label_full": "생명과학 강의실",
+   "x": 0.0,
+   "y": 6.0,
+   "z": 0.0
+  },
+  {
+   "id": "BY30",
+   "building": "예지",
+   "outdoor": false,
+   "floor": 3,
+   "idx": 0,
+   "label": "물실",
+   "label_full": "물리 실험실",
+   "x": -2.0,
+   "y": 4.0,
+   "z": 0.0
+  },
+  {
+   "id": "BY31",
+   "building": "예지",
+   "outdoor": false,
+   "floor": 3,
+   "idx": 1,
+   "label": "물강",
+   "label_full": "물리 강의실",
+   "x": 0.0,
+   "y": 4.0,
+   "z": 0.0
+  },
+  {
+   "id": "BY32",
+   "building": "예지",
+   "outdoor": false,
+   "floor": 3,
+   "idx": 2,
+   "label": "체육관",
+   "label_full": "체육관",
+   "x": -2.0,
+   "y": 4.0,
+   "z": 0.0
+  },
+  {
+   "id": "BY20",
+   "building": "예지",
+   "outdoor": false,
+   "floor": 2,
+   "idx": 0,
+   "label": "지과실",
+   "label_full": "지구과학 실험실",
+   "x": 0.0,
+   "y": 2.0,
+   "z": 0.0
+  },
+  {
+   "id": "BY21",
+   "building": "예지",
+   "outdoor": false,
+   "floor": 2,
+   "idx": 1,
+   "label": "지강",
+   "label_full": "지구과학 강의실",
+   "x": -2.0,
+   "y": 2.0,
+   "z": 0.0
+  },
+  {
+   "id": "BY22",
+   "building": "예지",
+   "outdoor": false,
+   "floor": 2,
+   "idx": 2,
+   "label": "자습실",
+   "label_full": "자습실",
+   "x": 2.0,
+   "y": 2.0,
+   "z": 0.0
+  },
+  {
+   "id": "BY10",
+   "building": "예지",
+   "outdoor": false,
+   "floor": 1,
+   "idx": 0,
+   "label": "",
+   "label_full": "",
+   "x": -2.0,
+   "y": 0.0,
+   "z": 0.0
+  },
+  {
+   "id": "BY11",
+   "building": "예지",
+   "outdoor": false,
+   "floor": 1,
+   "idx": 1,
+   "label": "예지로비",
+   "label_full": "예지로비",
+   "x": 0.0,
+   "y": 0.0,
+   "z": 0.0
+  },
+  {
+   "id": "BY12",
+   "building": "예지",
+   "outdoor": false,
+   "floor": 1,
+   "idx": 2,
+   "label": "행정실",
+   "label_full": "행정실",
+   "x": 2.0,
+   "y": 0.0,
+   "z": 0.0
+  },
+  {
+   "id": "BU30",
+   "building": "융합",
+   "outdoor": false,
+   "floor": 3,
+   "idx": 0,
+   "label": "외강",
+   "label_full": "외국어 강의실",
+   "x": 4.0,
+   "y": 4.0,
+   "z": 0.0
+  },
+  {
+   "id": "BU20",
+   "building": "융합",
+   "outdoor": false,
+   "floor": 2,
+   "idx": 0,
+   "label": "외강",
+   "label_full": "외국어 강의실",
+   "x": 4.0,
+   "y": 2.0,
+   "z": 0.0
+  },
+  {
+   "id": "BU10",
+   "building": "융합",
+   "outdoor": false,
+   "floor": 1,
+   "idx": 0,
+   "label": "음악실",
+   "label_full": "음악실",
+   "x": 4.0,
+   "y": 0.0,
+   "z": 0.0
+  },
+  {
+   "id": "BE30",
+   "building": "의행",
+   "outdoor": false,
+   "floor": 3,
+   "idx": 0,
+   "label": "남사",
+   "label_full": "남학생 기숙사",
+   "x": 2.0,
+   "y": 4.0,
+   "z": 2.0
+  },
+  {
+   "id": "BE20",
+   "building": "의행",
+   "outdoor": false,
+   "floor": 2,
+   "idx": 0,
+   "label": "",
+   "label_full": "",
+   "x": -2.0,
+   "y": 2.0,
+   "z": 2.0
+  },
+  {
+   "id": "BE21",
+   "building": "의행",
+   "outdoor": false,
+   "floor": 2,
+   "idx": 1,
+   "label": "식당",
+   "label_full": "식당",
+   "x": 0.0,
+   "y": 2.0,
+   "z": 2.0
+  },
+  {
+   "id": "BE22",
+   "building": "의행",
+   "outdoor": false,
+   "floor": 2,
+   "idx": 2,
+   "label": "점호",
+   "label_full": "점호 장소",
+   "x": 2.0,
+   "y": 2.0,
+   "z": 2.0
+  },
+  {
+   "id": "BE23",
+   "building": "의행",
+   "outdoor": false,
+   "floor": 2,
+   "idx": 3,
+   "label": "여사",
+   "label_full": "여학생 기숙사",
+   "x": 4.0,
+   "y": 2.0,
+   "z": 2.0
+  },
+  {
+   "id": "BE10",
+   "building": "의행",
+   "outdoor": false,
+   "floor": 1,
+   "idx": 0,
+   "label": "",
+   "label_full": "",
+   "x": -2.0,
+   "y": 0.0,
+   "z": 2.0
+  },
+  {
+   "id": "BE11",
+   "building": "의행",
+   "outdoor": false,
+   "floor": 1,
+   "idx": 1,
+   "label": "",
+   "label_full": "",
+   "x": 0.0,
+   "y": 0.0,
+   "z": 2.0
+  },
+  {
+   "id": "BE12",
+   "building": "의행",
+   "outdoor": false,
+   "floor": 1,
+   "idx": 2,
+   "label": "매점",
+   "label_full": "매점",
+   "x": 0.0,
+   "y": 0.0,
+   "z": 3.0
+  },
+  {
+   "id": "BE13",
+   "building": "의행",
+   "outdoor": false,
+   "floor": 1,
+   "idx": 3,
+   "label": "의행로비",
+   "label_full": "의행로비",
+   "x": 2.0,
+   "y": 0.0,
+   "z": 2.0
+  },
+  {
+   "id": "BC40",
+   "building": "창의",
+   "outdoor": false,
+   "floor": 4,
+   "idx": 0,
+   "label": "강당",
+   "label_full": "강당",
+   "x": 4.0,
+   "y": 3.0,
+   "z": -2.0
+  },
+  {
+   "id": "BC30",
+   "building": "창의",
+   "outdoor": false,
+   "floor": 3,
+   "idx": 0,
+   "label": "화강",
+   "label_full": "화학 강의실",
+   "x": 4.0,
+   "y": 1.0,
+   "z": -2.0
+  },
+  {
+   "id": "BC31",
+   "building": "창의",
+   "outdoor": false,
+   "floor": 3,
+   "idx": 1,
+   "label": "화실",
+   "label_full": "화학 실험실",
+   "x": 4.0,
+   "y": 1.0,
+   "z": -4.0
+  },
+  {
+   "id": "BC20",
+   "building": "창의",
+   "outdoor": false,
+   "floor": 2,
+   "idx": 0,
+   "label": "화강",
+   "label_full": "화학 강의실",
+   "x": 4.0,
+   "y": -1.0,
+   "z": -2.0
+  },
+  {
+   "id": "BC21",
+   "building": "창의",
+   "outdoor": false,
+   "floor": 2,
+   "idx": 1,
+   "label": "화실",
+   "label_full": "화학 실험실",
+   "x": 4.0,
+   "y": -1.0,
+   "z": -4.0
+  },
+  {
+   "id": "BC10",
+   "building": "창의",
+   "outdoor": false,
+   "floor": 1,
+   "idx": 0,
+   "label": "컴강",
+   "label_full": "컴퓨터 강의실",
+   "x": 4.0,
+   "y": -3.0,
+   "z": -2.0
+  },
+  {
+   "id": "BC11",
+   "building": "창의",
+   "outdoor": false,
+   "floor": 1,
+   "idx": 1,
+   "label": "컴강",
+   "label_full": "컴퓨터 강의실",
+   "x": 4.0,
+   "y": -3.0,
+   "z": -4.0
+  },
+  {
+   "id": "RR20",
+   "building": "야외",
+   "outdoor": true,
+   "floor": 2,
+   "idx": 0,
+   "label": "풋살장",
+   "label_full": "풋살장",
+   "x": 0.0,
+   "y": 4.0,
+   "z": 4.0
+  },
+  {
+   "id": "RR21",
+   "building": "야외",
+   "outdoor": true,
+   "floor": 2,
+   "idx": 1,
+   "label": "텃밭",
+   "label_full": "텃밭",
+   "x": 2.0,
+   "y": 4.0,
+   "z": 4.0
+  },
+  {
+   "id": "RR22",
+   "building": "야외",
+   "outdoor": true,
+   "floor": 2,
+   "idx": 2,
+   "label": "",
+   "label_full": "",
+   "x": -4.0,
+   "y": 3.0,
+   "z": 1.0
+  },
+  {
+   "id": "RR10",
+   "building": "야외",
+   "outdoor": true,
+   "floor": 1,
+   "idx": 0,
+   "label": "창의입구",
+   "label_full": "창의입구",
+   "x": 4.0,
+   "y": 0.0,
+   "z": -1.0
+  },
+  {
+   "id": "RR11",
+   "building": "야외",
+   "outdoor": true,
+   "floor": 1,
+   "idx": 1,
+   "label": "",
+   "label_full": "",
+   "x": 4.0,
+   "y": 0.0,
+   "z": -2.0
+  },
+  {
+   "id": "RR00",
+   "building": "야외",
+   "outdoor": true,
+   "floor": 0,
+   "idx": 0,
+   "label": "아람관",
+   "label_full": "아람관",
+   "x": -2.0,
+   "y": -3.0,
+   "z": -2.0
+  },
+  {
+   "id": "RR01",
+   "building": "야외",
+   "outdoor": true,
+   "floor": 0,
+   "idx": 1,
+   "label": "운동장",
+   "label_full": "운동장",
+   "x": 0.0,
+   "y": -3.0,
+   "z": -2.0
+  }
+ ],
+ "edges": [
+  {
+   "a": "BW40",
+   "b": "BW41",
+   "distance": 64,
+   "paren": null,
+   "kind": "flat",
+   "rise": 0,
+   "note": ""
+  },
+  {
+   "a": "BW40",
+   "b": "BW30",
+   "distance": 10,
+   "paren": null,
+   "kind": "stairs",
+   "rise": -1,
+   "note": ""
+  },
+  {
+   "a": "BW41",
+   "b": "BW31",
+   "distance": 10,
+   "paren": null,
+   "kind": "stairs",
+   "rise": -1,
+   "note": ""
+  },
+  {
+   "a": "BW30",
+   "b": "BW31",
+   "distance": 64,
+   "paren": null,
+   "kind": "flat",
+   "rise": 0,
+   "note": ""
+  },
+  {
+   "a": "BW30",
+   "b": "BW20",
+   "distance": 10,
+   "paren": null,
+   "kind": "stairs",
+   "rise": -1,
+   "note": ""
+  },
+  {
+   "a": "BW20",
+   "b": "BW21",
+   "distance": 32,
+   "paren": null,
+   "kind": "flat",
+   "rise": 0,
+   "note": ""
+  },
+  {
+   "a": "BW20",
+   "b": "BW11",
+   "distance": 48,
+   "paren": null,
+   "kind": "stairs",
+   "rise": -1,
+   "note": "원본 양방향 값이 BW21–BW11과 뒤바뀜 → 48"
+  },
+  {
+   "a": "BW21",
+   "b": "BW22",
+   "distance": 32,
+   "paren": null,
+   "kind": "flat",
+   "rise": 0,
+   "note": "원본이 49/32로 불일치 → 대칭 구간 BW20–BW21(32)에 맞춰 32"
+  },
+  {
+   "a": "BW21",
+   "b": "BW11",
+   "distance": 21,
+   "paren": null,
+   "kind": "stairs",
+   "rise": -1,
+   "note": "원본 양방향 값이 BW20–BW11과 뒤바뀜 → BW11 바로 위라 21"
+  },
+  {
+   "a": "BW22",
+   "b": "BW31",
+   "distance": 10,
+   "paren": null,
+   "kind": "stairs",
+   "rise": 1,
+   "note": ""
+  },
+  {
+   "a": "BW22",
+   "b": "BW11",
+   "distance": 48,
+   "paren": null,
+   "kind": "stairs",
+   "rise": -1,
+   "note": ""
+  },
+  {
+   "a": "BW22",
+   "b": "RR20",
+   "distance": 31,
+   "paren": null,
+   "kind": "flat",
+   "rise": 0,
+   "note": ""
+  },
+  {
+   "a": "BW22",
+   "b": "RR21",
+   "distance": 108,
+   "paren": null,
+   "kind": "flat",
+   "rise": 0,
+   "note": ""
+  },
+  {
+   "a": "BW22",
+   "b": "BE20",
+   "distance": 35,
+   "paren": null,
+   "kind": "stairs",
+   "rise": -1,
+   "note": ""
+  },
+  {
+   "a": "BW10",
+   "b": "BW11",
+   "distance": 55,
+   "paren": null,
+   "kind": "flat",
+   "rise": 0,
+   "note": ""
+  },
+  {
+   "a": "BW11",
+   "b": "BW12",
+   "distance": 25,
+   "paren": null,
+   "kind": "flat",
+   "rise": 0,
+   "note": ""
+  },
+  {
+   "a": "BW11",
+   "b": "RR22",
+   "distance": 11,
+   "paren": null,
+   "kind": "slope",
+   "rise": -1,
+   "note": ""
+  },
+  {
+   "a": "RR20",
+   "b": "BE13",
+   "distance": 171,
+   "paren": null,
+   "kind": "stairs",
+   "rise": -1,
+   "note": ""
+  },
+  {
+   "a": "RR20",
+   "b": "RR21",
+   "distance": 77,
+   "paren": null,
+   "kind": "flat",
+   "rise": 0,
+   "note": "원본에서 거리 77이 '특징' 칸에 밀려 들어가 있었음"
+  },
+  {
+   "a": "RR21",
+   "b": "BE13",
+   "distance": 94,
+   "paren": null,
+   "kind": "stairs",
+   "rise": -1,
+   "note": ""
+  },
+  {
+   "a": "RR22",
+   "b": "BY10",
+   "distance": 46,
+   "paren": null,
+   "kind": "slope",
+   "rise": -1,
+   "note": ""
+  },
+  {
+   "a": "RR22",
+   "b": "BY20",
+   "distance": 41,
+   "paren": null,
+   "kind": "slope",
+   "rise": -1,
+   "note": ""
+  },
+  {
+   "a": "RR22",
+   "b": "BY30",
+   "distance": 42,
+   "paren": null,
+   "kind": "slope",
+   "rise": 1,
+   "note": ""
+  },
+  {
+   "a": "BE10",
+   "b": "BY10",
+   "distance": 66,
+   "paren": null,
+   "kind": "flat",
+   "rise": 0,
+   "note": ""
+  },
+  {
+   "a": "BE10",
+   "b": "BE11",
+   "distance": 7,
+   "paren": null,
+   "kind": "flat",
+   "rise": 0,
+   "note": ""
+  },
+  {
+   "a": "BE10",
+   "b": "BE20",
+   "distance": 11,
+   "paren": null,
+   "kind": "stairs",
+   "rise": 1,
+   "note": ""
+  },
+  {
+   "a": "BE11",
+   "b": "BE12",
+   "distance": 5,
+   "paren": null,
+   "kind": "flat",
+   "rise": 0,
+   "note": ""
+  },
+  {
+   "a": "BE11",
+   "b": "BE13",
+   "distance": 32,
+   "paren": null,
+   "kind": "flat",
+   "rise": 0,
+   "note": ""
+  },
+  {
+   "a": "BE11",
+   "b": "BY11",
+   "distance": 52,
+   "paren": null,
+   "kind": "flat",
+   "rise": 0,
+   "note": ""
+  },
+  {
+   "a": "BE13",
+   "b": "BE22",
+   "distance": 12,
+   "paren": null,
+   "kind": "stairs",
+   "rise": 1,
+   "note": ""
+  },
+  {
+   "a": "BE13",
+   "b": "BU10",
+   "distance": 62,
+   "paren": null,
+   "kind": "flat",
+   "rise": 0,
+   "note": ""
+  },
+  {
+   "a": "BE13",
+   "b": "BY11",
+   "distance": 27,
+   "paren": null,
+   "kind": "flat",
+   "rise": 0,
+   "note": ""
+  },
+  {
+   "a": "BE20",
+   "b": "BE21",
+   "distance": 35,
+   "paren": null,
+   "kind": "flat",
+   "rise": 0,
+   "note": ""
+  },
+  {
+   "a": "BE21",
+   "b": "BE22",
+   "distance": 7,
+   "paren": null,
+   "kind": "flat",
+   "rise": 0,
+   "note": ""
+  },
+  {
+   "a": "BE22",
+   "b": "BE23",
+   "distance": 15,
+   "paren": null,
+   "kind": "flat",
+   "rise": 0,
+   "note": ""
+  },
+  {
+   "a": "BE22",
+   "b": "BE30",
+   "distance": 12,
+   "paren": null,
+   "kind": "stairs",
+   "rise": 1,
+   "note": ""
+  },
+  {
+   "a": "BY10",
+   "b": "BY11",
+   "distance": 42,
+   "paren": null,
+   "kind": "flat",
+   "rise": 0,
+   "note": ""
+  },
+  {
+   "a": "BY10",
+   "b": "RR00",
+   "distance": 56,
+   "paren": null,
+   "kind": "stairs",
+   "rise": -1,
+   "note": ""
+  },
+  {
+   "a": "BY11",
+   "b": "RR01",
+   "distance": 36,
+   "paren": null,
+   "kind": "stairs",
+   "rise": -1,
+   "note": ""
+  },
+  {
+   "a": "BY11",
+   "b": "RR10",
+   "distance": 58,
+   "paren": null,
+   "kind": "flat",
+   "rise": 0,
+   "note": ""
+  },
+  {
+   "a": "BY11",
+   "b": "BY12",
+   "distance": 34,
+   "paren": null,
+   "kind": "flat",
+   "rise": 0,
+   "note": ""
+  },
+  {
+   "a": "BY11",
+   "b": "BY21",
+   "distance": 18,
+   "paren": 6,
+   "kind": "stairs",
+   "rise": 1,
+   "note": ""
+  },
+  {
+   "a": "BY12",
+   "b": "BU10",
+   "distance": 30,
+   "paren": null,
+   "kind": "flat",
+   "rise": 0,
+   "note": ""
+  },
+  {
+   "a": "BY20",
+   "b": "BY21",
+   "distance": 42,
+   "paren": null,
+   "kind": "flat",
+   "rise": 0,
+   "note": ""
+  },
+  {
+   "a": "BY21",
+   "b": "BY22",
+   "distance": 27,
+   "paren": null,
+   "kind": "flat",
+   "rise": 0,
+   "note": ""
+  },
+  {
+   "a": "BY21",
+   "b": "BY31",
+   "distance": 18,
+   "paren": 6,
+   "kind": "stairs",
+   "rise": 1,
+   "note": ""
+  },
+  {
+   "a": "BY22",
+   "b": "BU20",
+   "distance": 34,
+   "paren": null,
+   "kind": "flat",
+   "rise": 0,
+   "note": ""
+  },
+  {
+   "a": "BY30",
+   "b": "BY40",
+   "distance": 13,
+   "paren": null,
+   "kind": "stairs",
+   "rise": 1,
+   "note": ""
+  },
+  {
+   "a": "BY30",
+   "b": "BY31",
+   "distance": 46,
+   "paren": null,
+   "kind": "flat",
+   "rise": 0,
+   "note": ""
+  },
+  {
+   "a": "BY31",
+   "b": "BY32",
+   "distance": 9,
+   "paren": null,
+   "kind": "flat",
+   "rise": 0,
+   "note": ""
+  },
+  {
+   "a": "BY31",
+   "b": "BY41",
+   "distance": 18,
+   "paren": 6,
+   "kind": "stairs",
+   "rise": 1,
+   "note": ""
+  },
+  {
+   "a": "BY40",
+   "b": "BY41",
+   "distance": 46,
+   "paren": null,
+   "kind": "flat",
+   "rise": 0,
+   "note": ""
+  },
+  {
+   "a": "BU10",
+   "b": "BU20",
+   "distance": 12,
+   "paren": 6,
+   "kind": "stairs",
+   "rise": 1,
+   "note": ""
+  },
+  {
+   "a": "BU10",
+   "b": "RR10",
+   "distance": 36,
+   "paren": null,
+   "kind": "flat",
+   "rise": 0,
+   "note": ""
+  },
+  {
+   "a": "BU20",
+   "b": "BU30",
+   "distance": 12,
+   "paren": 6,
+   "kind": "stairs",
+   "rise": 1,
+   "note": ""
+  },
+  {
+   "a": "RR10",
+   "b": "RR11",
+   "distance": 33,
+   "paren": null,
+   "kind": "slope",
+   "rise": -1,
+   "note": ""
+  },
+  {
+   "a": "RR10",
+   "b": "BC10",
+   "distance": 34,
+   "paren": 9,
+   "kind": "stairs",
+   "rise": -1,
+   "note": ""
+  },
+  {
+   "a": "RR11",
+   "b": "BC20",
+   "distance": 8,
+   "paren": 4,
+   "kind": "stairs",
+   "rise": -1,
+   "note": ""
+  },
+  {
+   "a": "RR11",
+   "b": "BC30",
+   "distance": 8,
+   "paren": 4,
+   "kind": "stairs",
+   "rise": 1,
+   "note": ""
+  },
+  {
+   "a": "BC10",
+   "b": "RR01",
+   "distance": 36,
+   "paren": null,
+   "kind": "stairs",
+   "rise": 1,
+   "note": "한쪽만 '위계', 반대쪽은 빈칸 → 계단으로 처리 (확인 필요)"
+  },
+  {
+   "a": "BC10",
+   "b": "BC11",
+   "distance": 22,
+   "paren": null,
+   "kind": "flat",
+   "rise": 0,
+   "note": ""
+  },
+  {
+   "a": "BC10",
+   "b": "BC20",
+   "distance": 15,
+   "paren": null,
+   "kind": "stairs",
+   "rise": 1,
+   "note": ""
+  },
+  {
+   "a": "BC11",
+   "b": "BC21",
+   "distance": 17,
+   "paren": null,
+   "kind": "stairs",
+   "rise": 1,
+   "note": ""
+  },
+  {
+   "a": "BC20",
+   "b": "BC21",
+   "distance": 26,
+   "paren": null,
+   "kind": "flat",
+   "rise": 0,
+   "note": ""
+  },
+  {
+   "a": "BC21",
+   "b": "BC31",
+   "distance": 17,
+   "paren": null,
+   "kind": "stairs",
+   "rise": 1,
+   "note": ""
+  },
+  {
+   "a": "BC30",
+   "b": "BC31",
+   "distance": 26,
+   "paren": null,
+   "kind": "flat",
+   "rise": 0,
+   "note": ""
+  },
+  {
+   "a": "BC30",
+   "b": "BC40",
+   "distance": 37,
+   "paren": 10,
+   "kind": "stairs",
+   "rise": 1,
+   "note": ""
+  },
+  {
+   "a": "RR00",
+   "b": "RR01",
+   "distance": 44,
+   "paren": null,
+   "kind": "flat",
+   "rise": 0,
+   "note": ""
+  },
+  {
+   "a": "BU10",
+   "b": "BU20",
+   "distance": 10,
+   "paren": null,
+   "kind": "elevator",
+   "rise": 1,
+   "note": "엘리베이터 (사용자 추가). 거리 10은 임의값"
+  },
+  {
+   "a": "BU20",
+   "b": "BU30",
+   "distance": 10,
+   "paren": null,
+   "kind": "elevator",
+   "rise": 1,
+   "note": "엘리베이터 (사용자 추가). 거리 10은 임의값"
+  },
+  {
+   "a": "BC10",
+   "b": "BC20",
+   "distance": 10,
+   "paren": null,
+   "kind": "elevator",
+   "rise": 1,
+   "note": "엘리베이터 (사용자 추가). 거리 10은 임의값"
+  },
+  {
+   "a": "BC20",
+   "b": "BC30",
+   "distance": 10,
+   "paren": null,
+   "kind": "elevator",
+   "rise": 1,
+   "note": "엘리베이터 (사용자 추가). 거리 10은 임의값"
+  },
+  {
+   "a": "BC30",
+   "b": "BC40",
+   "distance": 10,
+   "paren": null,
+   "kind": "elevator",
+   "rise": 1,
+   "note": "엘리베이터 (사용자 추가). 거리 10은 임의값"
+  }
+ ],
+ "timetable": {
+  "Monday": [
+   {
+    "slot": "조회",
+    "node": "BY10"
+   },
+   {
+    "slot": "1",
+    "node": "BY10"
+   },
+   {
+    "slot": "2",
+    "node": "BY10"
+   },
+   {
+    "slot": "3",
+    "node": "BW41"
+   },
+   {
+    "slot": "4",
+    "node": "BY32"
+   },
+   {
+    "slot": "점심",
+    "node": "BE21"
+   },
+   {
+    "slot": "5",
+    "node": "BW31"
+   },
+   {
+    "slot": "6",
+    "node": "BW31"
+   },
+   {
+    "slot": "7",
+    "node": "BW22"
+   },
+   {
+    "slot": "종례",
+    "node": "BY10"
+   }
+  ],
+  "Tuesday": [
+   {
+    "slot": "조회",
+    "node": "BY10"
+   },
+   {
+    "slot": "1",
+    "node": "BW41"
+   },
+   {
+    "slot": "2",
+    "node": "BW41"
+   },
+   {
+    "slot": "3",
+    "node": "BY10"
+   },
+   {
+    "slot": "4",
+    "node": "BY10"
+   },
+   {
+    "slot": "점심",
+    "node": "BE21"
+   },
+   {
+    "slot": "5",
+    "node": "BU20"
+   },
+   {
+    "slot": "6",
+    "node": "BU20"
+   },
+   {
+    "slot": "7",
+    "node": "BY10"
+   },
+   {
+    "slot": "종례",
+    "node": "BY10"
+   }
+  ],
+  "Wednesday": [
+   {
+    "slot": "조회",
+    "node": "BY10"
+   },
+   {
+    "slot": "1",
+    "node": "BW22"
+   },
+   {
+    "slot": "2",
+    "node": "BW22"
+   },
+   {
+    "slot": "3",
+    "node": "BU20"
+   },
+   {
+    "slot": "4",
+    "node": "BW20"
+   },
+   {
+    "slot": "점심",
+    "node": "BE21"
+   },
+   {
+    "slot": "5",
+    "node": "BY41"
+   },
+   {
+    "slot": "6",
+    "node": "BY41"
+   },
+   {
+    "slot": "7",
+    "node": "BY41"
+   },
+   {
+    "slot": "종례",
+    "node": "BY10"
+   }
+  ],
+  "Thursday": [
+   {
+    "slot": "조회",
+    "node": "BY10"
+   },
+   {
+    "slot": "1",
+    "node": "BW22"
+   },
+   {
+    "slot": "2",
+    "node": "BW22"
+   },
+   {
+    "slot": "3",
+    "node": "BY22"
+   },
+   {
+    "slot": "4",
+    "node": "BC10"
+   },
+   {
+    "slot": "점심",
+    "node": "BE21"
+   },
+   {
+    "slot": "5",
+    "node": "BY41"
+   },
+   {
+    "slot": "6",
+    "node": "BY41"
+   },
+   {
+    "slot": "7",
+    "node": "BU20"
+   },
+   {
+    "slot": "종례",
+    "node": "BY10"
+   }
+  ],
+  "Friday": [
+   {
+    "slot": "조회",
+    "node": "BY10"
+   },
+   {
+    "slot": "1",
+    "node": "BC10"
+   },
+   {
+    "slot": "2",
+    "node": "BC10"
+   },
+   {
+    "slot": "3",
+    "node": "BY10"
+   },
+   {
+    "slot": "4",
+    "node": "BY10"
+   },
+   {
+    "slot": "점심",
+    "node": "BE21"
+   },
+   {
+    "slot": "5",
+    "node": "BY41"
+   },
+   {
+    "slot": "6",
+    "node": "BY41"
+   },
+   {
+    "slot": "7",
+    "node": "BY41"
+   },
+   {
+    "slot": "종례",
+    "node": "RR01"
+   }
+  ]
+ }
+}
