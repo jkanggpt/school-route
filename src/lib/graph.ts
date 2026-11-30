@@ -1,0 +1,366 @@
+import schoolData from '../data/school.json';
+
+// ---------- 타입 ----------
+export type Kind = 'flat' | 'stairs' | 'slope' | 'elevator';
+export type Mode = 'no-stairs' | 'hard-stairs' | 'normal';
+export const MODES: Mode[] = ['no-stairs', 'hard-stairs', 'normal'];
+
+export interface SchoolNode {
+  id: string;
+  building: string;
+  outdoor: boolean;
+  floor: number;
+  idx: number;
+  label: string;
+  label_full: string;
+  x: number;
+  y: number;
+  z: number;
+}
+
+export interface SchoolEdge {
+  a: string;
+  b: string;
+  distance: number;
+  paren?: number | null;
+  kind: Kind;
+  rise: number;
+  note?: string;
+}
+
+export interface SchoolData {
+  nodes: SchoolNode[];
+  edges: SchoolEdge[];
+}
+
+/** 방향이 정해진 이동 한 구간 (from → to). rise는 이 방향 기준. */
+export interface Leg {
+  from: string;
+  to: string;
+  distance: number;
+  kind: Kind;
+  rise: number;
+}
+
+export interface Graph {
+  nodes: SchoolNode[];
+  edges: SchoolEdge[];
+  byId: Map<string, SchoolNode>;
+  adj: Map<string, Leg[]>;
+  /** 단계 안내 등에 쓰는 짧은 이름 */
+  name: Map<string, string>;
+  /** 위치 표기: "예지 3층", "우암 3층 1번", "야외" */
+  where: Map<string, string>;
+}
+
+// ---------- 그래프 ----------
+function whereOf(n: SchoolNode): string {
+  return n.outdoor ? '야외' : `${n.building} ${n.floor}층`;
+}
+
+export function buildGraph(data: SchoolData = schoolData as SchoolData): Graph {
+  const byId = new Map<string, SchoolNode>();
+  const adj = new Map<string, Leg[]>();
+  for (const n of data.nodes) {
+    byId.set(n.id, n);
+    adj.set(n.id, []);
+  }
+  for (const e of data.edges) {
+    adj.get(e.a)?.push({ from: e.a, to: e.b, distance: e.distance, kind: e.kind, rise: e.rise });
+    adj.get(e.b)?.push({ from: e.b, to: e.a, distance: e.distance, kind: e.kind, rise: -e.rise });
+  }
+
+  // 같은 이름 구분: 이름이 여러 개면 위치를, 같은 층에도 여러 개면 1번/2번을 붙인다.
+  const sameLabel = new Map<string, SchoolNode[]>();
+  for (const n of data.nodes) {
+    if (!n.label) continue;
+    const list = sameLabel.get(n.label) ?? [];
+    list.push(n);
+    sameLabel.set(n.label, list);
+  }
+  const name = new Map<string, string>();
+  const where = new Map<string, string>();
+  for (const n of data.nodes) {
+    if (!n.label) {
+      name.set(n.id, n.outdoor ? '야외 갈림길' : `${n.building} ${n.floor}층 복도`);
+      where.set(n.id, whereOf(n));
+      continue;
+    }
+    const base = n.label_full || n.label;
+    const dups = sameLabel.get(n.label) ?? [n];
+    const sameSpot = dups
+      .filter((m) => m.building === n.building && m.floor === n.floor && m.outdoor === n.outdoor)
+      .sort((p, q) => p.idx - q.idx);
+    const ordinal = sameSpot.length > 1 ? ` ${sameSpot.indexOf(n) + 1}번` : '';
+    const w = whereOf(n) + ordinal;
+    where.set(n.id, w);
+    name.set(n.id, dups.length > 1 ? `${base} (${w})` : base);
+  }
+  return { nodes: data.nodes, edges: data.edges, byId, adj, name, where };
+}
+
+export const graph: Graph = buildGraph();
+
+// ---------- 비용 ----------
+export const ELEVATOR_WAIT = 15;
+const FORCED_STAIR_PENALTY = 100000;
+
+export function legCost(mode: Mode, leg: Pick<Leg, 'kind' | 'distance'>): number {
+  const d = leg.distance;
+  switch (leg.kind) {
+    case 'stairs':
+      return mode === 'no-stairs' ? Infinity : mode === 'hard-stairs' ? d * 6 + 40 : d;
+    case 'slope':
+      return mode === 'normal' ? d : d * 1.3;
+    case 'elevator':
+      return d + ELEVATOR_WAIT;
+    default:
+      return d;
+  }
+}
+
+function dijkstra(g: Graph, start: string, goal: string, cost: (l: Leg) => number): Leg[] | null {
+  const dist = new Map<string, number>([[start, 0]]);
+  const prev = new Map<string, Leg>();
+  const done = new Set<string>();
+  for (;;) {
+    let u: string | null = null;
+    let best = Infinity;
+    for (const [k, v] of dist) {
+      if (!done.has(k) && v < best) {
+        best = v;
+        u = k;
+      }
+    }
+    if (u === null) return null;
+    if (u === goal) break;
+    done.add(u);
+    for (const l of g.adj.get(u) ?? []) {
+      const c = cost(l);
+      if (!Number.isFinite(c) || done.has(l.to)) continue;
+      const nd = best + c;
+      const old = dist.get(l.to);
+      if (old === undefined || nd < old - 1e-9) {
+        dist.set(l.to, nd);
+        prev.set(l.to, l);
+      }
+    }
+  }
+  const legs: Leg[] = [];
+  let cur = goal;
+  while (cur !== start) {
+    const p = prev.get(cur)!;
+    legs.unshift(p);
+    cur = p.from;
+  }
+  return legs;
+}
+
+export interface RouteResult {
+  legs: Leg[];
+  /** 계단 불가 모드에서 계단 없는 길이 없어 계단 최소 경로를 대신 보여주는 경우 */
+  forced: boolean;
+  /** 계단을 하나도 안 거치는 길이 존재하는가 (모드와 무관) */
+  stairFreePossible: boolean;
+  stairs: number;
+  distance: number;
+}
+
+export function route(from: string, to: string, mode: Mode, g: Graph = graph): RouteResult | null {
+  if (!g.byId.has(from) || !g.byId.has(to)) return null;
+  const summarize = (legs: Leg[], forced: boolean, stairFreePossible: boolean): RouteResult => ({
+    legs,
+    forced,
+    stairFreePossible,
+    stairs: legs.filter((l) => l.kind === 'stairs').length,
+    distance: legs.reduce((s, l) => s + l.distance, 0),
+  });
+  if (from === to) return summarize([], false, true);
+
+  const stairFree = dijkstra(g, from, to, (l) => legCost('no-stairs', l));
+  if (mode === 'no-stairs') {
+    if (stairFree) return summarize(stairFree, false, true);
+    // 계단 수 × 100000 + 거리 : 계단 구간 수를 최소로 하는 경로
+    const fallback = dijkstra(g, from, to, (l) =>
+      l.kind === 'stairs' ? FORCED_STAIR_PENALTY + l.distance : legCost('no-stairs', l),
+    );
+    return fallback ? summarize(fallback, true, false) : null;
+  }
+  const legs = dijkstra(g, from, to, (l) => legCost(mode, l));
+  return legs ? summarize(legs, false, stairFree !== null) : null;
+}
+
+// ---------- 안내 문구 ----------
+export interface Step {
+  kind: Kind;
+  text: string;
+  distance: number;
+  from: string;
+  to: string;
+  /** 합쳐진 원래 구간 수 */
+  legs: number;
+}
+
+export function describe(legs: Leg[], g: Graph = graph): Step[] {
+  const out: Step[] = [];
+  const nm = (id: string) => g.name.get(id) ?? id;
+  const sum = (ls: Leg[]) => ls.reduce((s, l) => s + l.distance, 0);
+  for (let i = 0; i < legs.length; i++) {
+    const l = legs[i];
+    let j = i;
+    if (l.kind === 'flat') {
+      while (j + 1 < legs.length && legs[j + 1].kind === 'flat') j++;
+    } else if (l.kind === 'elevator') {
+      while (
+        j + 1 < legs.length &&
+        legs[j + 1].kind === 'elevator' &&
+        Math.sign(legs[j + 1].rise) === Math.sign(l.rise)
+      )
+        j++;
+    }
+    const run = legs.slice(i, j + 1);
+    const end = legs[j].to;
+    const up = l.rise > 0;
+    let text: string;
+    if (l.kind === 'flat') {
+      text = `${nm(end)}까지 이동`;
+    } else if (l.kind === 'elevator') {
+      const a = g.byId.get(l.from)!;
+      const b = g.byId.get(end)!;
+      const floors = Math.abs(b.floor - a.floor) || run.length;
+      text = `엘리베이터로 ${floors}층 ${up ? '올라가기' : '내려가기'} → ${nm(end)}`;
+    } else if (l.kind === 'stairs') {
+      text = `계단으로 ${up ? '올라가기' : '내려가기'} → ${nm(end)}`;
+    } else {
+      text = `경사로로 ${up ? '올라가기' : '내려가기'} → ${nm(end)}`;
+    }
+    out.push({ kind: l.kind, text, distance: sum(run), from: l.from, to: end, legs: run.length });
+    i = j;
+  }
+  return out;
+}
+
+// ---------- 계단 없이 못 가는 곳 ----------
+export function reachableWithoutStairs(start: string, g: Graph = graph): Set<string> {
+  const seen = new Set<string>([start]);
+  const queue = [start];
+  while (queue.length) {
+    const u = queue.shift()!;
+    for (const l of g.adj.get(u) ?? []) {
+      if (l.kind !== 'stairs' && !seen.has(l.to)) {
+        seen.add(l.to);
+        queue.push(l.to);
+      }
+    }
+  }
+  return seen;
+}
+
+/** start에서 계단 없이는 도달할 수 없는 이름 있는 장소 */
+export function unreachable(start: string, g: Graph = graph): SchoolNode[] {
+  const ok = reachableWithoutStairs(start, g);
+  return g.nodes.filter((n) => n.label && !ok.has(n.id));
+}
+
+// ---------- 검색 ----------
+const CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+
+function initialOf(ch: string): string | null {
+  const c = ch.charCodeAt(0);
+  if (c < 0xac00 || c > 0xd7a3) return null;
+  return CHO[Math.floor((c - 0xac00) / 588)];
+}
+
+function charMatches(target: string, q: string): boolean {
+  if (target === q) return true;
+  // 쿼리 글자가 초성(자음)이면 그 초성으로 시작하는 음절과 일치
+  if (CHO.includes(q)) return initialOf(target) === q;
+  return false;
+}
+
+/** 초성 검색을 지원하는 indexOf. 못 찾으면 -1 */
+export function fuzzyIndexOf(target: string, query: string): number {
+  const t = [...target];
+  const q = [...query];
+  if (!q.length) return 0;
+  outer: for (let i = 0; i + q.length <= t.length; i++) {
+    for (let k = 0; k < q.length; k++) if (!charMatches(t[i + k], q[k])) continue outer;
+    return i;
+  }
+  return -1;
+}
+
+const norm = (s: string) => s.toLowerCase().replace(/\s+/g, '');
+
+export interface Candidate {
+  id: string;
+  /** "물리 강의실 (물강)" */
+  title: string;
+  /** "예지 3층" */
+  where: string;
+  /** "물리 강의실 (물강) · 예지 3층" */
+  text: string;
+  score: number;
+}
+
+const BUILDING_ORDER = ['예지', '의행', '융합', '창의', '우암', '야외'];
+
+export function candidateOf(id: string, g: Graph = graph): Candidate | null {
+  const n = g.byId.get(id);
+  if (!n || !n.label) return null;
+  const title = n.label_full && n.label_full !== n.label ? `${n.label_full} (${n.label})` : n.label;
+  const where = g.where.get(id) ?? whereOf(n);
+  return { id, title, where, text: `${title} · ${where}`, score: 0 };
+}
+
+function tokenScore(n: SchoolNode, tok: string): number {
+  const label = norm(n.label);
+  const full = norm(n.label_full);
+  const floor = `${n.floor}층`;
+  let best = 0;
+  const consider = (field: string, exact: number, prefix: number, contains: number) => {
+    if (!field) return;
+    const i = fuzzyIndexOf(field, tok);
+    if (i < 0) return;
+    const s = i === 0 && [...field].length === [...tok].length ? exact : i === 0 ? prefix : contains;
+    if (s > best) best = s;
+  };
+  consider(label, 100, 80, 55);
+  consider(full, 90, 70, 50);
+  consider(norm(n.building), 30, 25, 15);
+  if (!n.outdoor) {
+    consider(floor, 30, 25, 0);
+    consider(norm(`${n.building}${floor}`), 35, 30, 20);
+    consider(norm(`${n.building}관`), 30, 25, 15);
+  }
+  consider(norm(`${n.building}${n.outdoor ? '' : floor}${n.label}${n.label_full}`), 10, 10, 8);
+  consider(n.id.toLowerCase(), 20, 15, 0);
+  return best;
+}
+
+/** 이름 있는 장소를 검색. 빈 쿼리면 전체 목록 */
+export function search(query: string, g: Graph = graph, limit = 50): Candidate[] {
+  const tokens = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const out: Candidate[] = [];
+  for (const n of g.nodes) {
+    if (!n.label) continue;
+    let score = 0;
+    let ok = true;
+    for (const t of tokens) {
+      const s = tokenScore(n, t);
+      if (!s) {
+        ok = false;
+        break;
+      }
+      score += s;
+    }
+    if (!ok) continue;
+    out.push({ ...candidateOf(n.id, g)!, score });
+  }
+  const order = (n: SchoolNode) => {
+    const b = BUILDING_ORDER.indexOf(n.building);
+    return (b < 0 ? 99 : b) * 1000 + n.floor * 10 + n.idx;
+  };
+  out.sort((p, q) => q.score - p.score || order(g.byId.get(p.id)!) - order(g.byId.get(q.id)!));
+  return out.slice(0, limit);
+}

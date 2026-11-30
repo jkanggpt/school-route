@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>계단 없는 서울과고 길찾기</title>
+<style>
+  :root{--bg:#f6f5f1;--card:#fff;--ink:#1f1e1c;--sub:#6b6a65;--line:#e3e1da;--ok:#1d7a52;--okbg:#e3f4ec;--warn:#9a5b0b;--warnbg:#fbefd9;--bad:#a32d2d;--badbg:#fbe9e9;--acc:#2f5fd0;--stair:#d85a30;--slope:#1d9e75;--elev:#7f77dd}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;font-size:17px;line-height:1.55}
+  main{max-width:720px;margin:0 auto;padding:24px 16px 48px}
+  h1{font-size:26px;margin:0 0 4px}
+  .lead{color:var(--sub);margin:0 0 20px;font-size:15px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:16px}
+  .modes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+  .modes button{font:inherit;font-size:16px;padding:12px 6px;border-radius:12px;border:2px solid var(--line);background:#fff;cursor:pointer}
+  .modes button.on{border-color:var(--acc);background:#eaf0fd;color:#1b3f94;font-weight:600}
+  label.f{display:block;font-size:14px;color:var(--sub);margin:6px 0 4px}
+  select{width:100%;font:inherit;font-size:18px;padding:12px;border-radius:12px;border:1px solid #cfccc3;background:#fff}
+  .row{display:flex;gap:8px;align-items:flex-end}
+  .row>div{flex:1}
+  #swap{font:inherit;font-size:20px;height:52px;width:52px;border-radius:12px;border:1px solid #cfccc3;background:#fff;cursor:pointer}
+  #go{width:100%;margin-top:14px;font:inherit;font-size:19px;font-weight:600;padding:14px;border:0;border-radius:12px;background:var(--ink);color:#fff;cursor:pointer}
+  .verdict{border-radius:12px;padding:14px 16px;font-size:19px;font-weight:600;margin-bottom:12px}
+  .v-ok{background:var(--okbg);color:var(--ok)} .v-warn{background:var(--warnbg);color:var(--warn)} .v-bad{background:var(--badbg);color:var(--bad)}
+  .verdict small{display:block;font-weight:400;font-size:15px;margin-top:2px}
+  .stats{display:flex;gap:16px;color:var(--sub);font-size:14px;margin-bottom:10px;flex-wrap:wrap}
+  ol.steps{margin:0;padding-left:0;list-style:none;counter-reset:s}
+  ol.steps li{counter-increment:s;position:relative;padding:10px 0 10px 40px;border-top:1px solid var(--line)}
+  ol.steps li::before{content:counter(s);position:absolute;left:0;top:10px;width:28px;height:28px;border-radius:50%;background:#efede6;font-size:14px;display:flex;align-items:center;justify-content:center;color:var(--sub)}
+  .tag{display:inline-block;font-size:13px;padding:1px 8px;border-radius:999px;margin-left:6px;vertical-align:1px}
+  .t-stairs{background:#fbe3da;color:#8a3415} .t-slope{background:#dcf2ea;color:#0b5a42} .t-elevator{background:#ebe9fc;color:#3c3489} .t-flat{background:#efede6;color:#5f5e5a}
+  canvas{width:100%;height:340px;display:block;border-radius:12px;background:#fbfaf7;border:1px solid var(--line);touch-action:none;cursor:grab}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--sub);margin-top:8px}
+  .legend i{display:inline-block;width:18px;height:0;border-top:3px solid;vertical-align:middle;margin-right:4px}
+  details{font-size:15px;color:var(--sub)} details li{margin:2px 0}
+  footer{font-size:13px;color:var(--sub);text-align:center;margin-top:24px}
+</style>
+</head>
+<body>
+<main>
+  <h1>계단 없는 서울과고 길찾기</h1>
+  <p class="lead">휠체어, 목발, 무거운 카트 — 계단이 힘든 사람을 위한 교내 경로 안내</p>
+
+  <div class="card">
+    <div class="modes" role="group" aria-label="이동 방식">
+      <button data-m="wheel" class="on">♿ 휠체어</button>
+      <button data-m="crutch">🩼 목발·깁스</button>
+      <button data-m="walk">🚶 걷기</button>
+    </div>
+    <div class="row">
+      <div><label class="f" for="from">출발</label><select id="from"></select></div>
+      <button id="swap" aria-label="출발과 도착 바꾸기">⇅</button>
+    </div>
+    <label class="f" for="to">도착</label><select id="to"></select>
+    <button id="go">길 찾기</button>
+  </div>
+
+  <div class="card" id="result" hidden></div>
+
+  <div class="card">
+    <canvas id="map" aria-label="학교 3D 지도"></canvas>
+    <div class="legend"><span><i style="border-color:#2f5fd0"></i>내 경로</span><span><i style="border-color:var(--stair);border-top-style:dashed"></i>계단</span><span><i style="border-color:var(--slope);border-top-style:dotted"></i>경사로</span><span><i style="border-color:var(--elev)"></i>엘리베이터</span><span>드래그해서 돌려보기</span></div>
+  </div>
+
+  <div class="card">
+    <details>
+      <summary>휠체어로 갈 수 없는 곳 (예지로비 기준)</summary>
+      <ul id="unreach"></ul>
+    </details>
+  </div>
+  <footer>데이터: 직접 실측한 교내 이동 경로 · 거리 단위는 걸음 기준 추정</footer>
+</main>
+
+<script>
+const DATA = {"nodes":[{"id":"BW40","building":"우암","outdoor":false,"floor":4,"idx":0,"label":"사강","label_full":"사회 강의실","x":-6.0,"y":8.0,"z":3.0},{"id":"BW41","building":"우암","outdoor":false,"floor":4,"idx":1,"label":"국강","label_full":"국어 강의실","x":-2.0,"y":8.0,"z":3.0},{"id":"BW30","building":"우암","outdoor":false,"floor":3,"idx":0,"label":"수강","label_full":"수학 강의실","x":-6.0,"y":6.0,"z":3.0},{"id":"BW31","building":"우암","outdoor":false,"floor":3,"idx":1,"label":"수강","label_full":"수학 강의실","x":-2.0,"y":6.0,"z":3.0},{"id":"BW20","building":"우암","outdoor":false,"floor":2,"idx":0,"label":"미술","label_full":"미술실","x":-6.0,"y":4.0,"z":3.0},{"id":"BW21","building":"우암","outdoor":false,"floor":2,"idx":1,"label":"우암로비","label_full":"우암로비","x":-4.0,"y":4.0,"z":3.0},{"id":"BW22","building":"우암","outdoor":false,"floor":2,"idx":2,"label":"","label_full":"","x":-2.0,"y":4.0,"z":3.0},{"id":"BW10","building":"우암","outdoor":false,"floor":1,"idx":0,"label":"","label_full":"","x":-6.0,"y":2.0,"z":3.0},{"id":"BW11","building":"우암","outdoor":false,"floor":1,"idx":1,"label":"우암계단","label_full":"우암계단","x":-4.0,"y":2.0,"z":3.0},{"id":"BW12","building":"우암","outdoor":false,"floor":1,"idx":2,"label":"","label_full":"","x":-2.0,"y":2.0,"z":3.0},{"id":"BY40","building":"예지","outdoor":false,"floor":4,"idx":0,"label":"생실","label_full":"생명과학 실험실","x":-2.0,"y":6.0,"z":0.0},{"id":"BY41","building":"예지","outdoor":false,"floor":4,"idx":1,"label":"생강","label_full":"생명과학 강의실","x":0.0,"y":6.0,"z":0.0},{"id":"BY30","building":"예지","outdoor":false,"floor":3,"idx":0,"label":"물실","label_full":"물리 실험실","x":-2.0,"y":4.0,"z":0.0},{"id":"BY31","building":"예지","outdoor":false,"floor":3,"idx":1,"label":"물강","label_full":"물리 강의실","x":0.0,"y":4.0,"z":0.0},{"id":"BY32","building":"예지","outdoor":false,"floor":3,"idx":2,"label":"체육관","label_full":"체육관","x":-2.0,"y":4.0,"z":0.0},{"id":"BY20","building":"예지","outdoor":false,"floor":2,"idx":0,"label":"지과실","label_full":"지구과학 실험실","x":0.0,"y":2.0,"z":0.0},{"id":"BY21","building":"예지","outdoor":false,"floor":2,"idx":1,"label":"지강","label_full":"지구과학 강의실","x":-2.0,"y":2.0,"z":0.0},{"id":"BY22","building":"예지","outdoor":false,"floor":2,"idx":2,"label":"자습실","label_full":"자습실","x":2.0,"y":2.0,"z":0.0},{"id":"BY10","building":"예지","outdoor":false,"floor":1,"idx":0,"label":"","label_full":"","x":-2.0,"y":0.0,"z":0.0},{"id":"BY11","building":"예지","outdoor":false,"floor":1,"idx":1,"label":"예지로비","label_full":"예지로비","x":0.0,"y":0.0,"z":0.0},{"id":"BY12","building":"예지","outdoor":false,"floor":1,"idx":2,"label":"행정실","label_full":"행정실","x":2.0,"y":0.0,"z":0.0},{"id":"BU30","building":"융합","outdoor":false,"floor":3,"idx":0,"label":"외강","label_full":"외국어 강의실","x":4.0,"y":4.0,"z":0.0},{"id":"BU20","building":"융합","outdoor":false,"floor":2,"idx":0,"label":"외강","label_full":"외국어 강의실","x":4.0,"y":2.0,"z":0.0},{"id":"BU10","building":"융합","outdoor":false,"floor":1,"idx":0,"label":"음악실","label_full":"음악실","x":4.0,"y":0.0,"z":0.0},{"id":"BE30","building":"의행","outdoor":false,"floor":3,"idx":0,"label":"남사","label_full":"남학생 기숙사","x":2.0,"y":4.0,"z":2.0},{"id":"BE20","building":"의행","outdoor":false,"floor":2,"idx":0,"label":"","label_full":"","x":-2.0,"y":2.0,"z":2.0},{"id":"BE21","building":"의행","outdoor":false,"floor":2,"idx":1,"label":"식당","label_full":"식당","x":0.0,"y":2.0,"z":2.0},{"id":"BE22","building":"의행","outdoor":false,"floor":2,"idx":2,"label":"점호","label_full":"점호 장소","x":2.0,"y":2.0,"z":2.0},{"id":"BE23","building":"의행","outdoor":false,"floor":2,"idx":3,"label":"여사","label_full":"여학생 기숙사","x":4.0,"y":2.0,"z":2.0},{"id":"BE10","building":"의행","outdoor":false,"floor":1,"idx":0,"label":"","label_full":"","x":-2.0,"y":0.0,"z":2.0},{"id":"BE11","building":"의행","outdoor":false,"floor":1,"idx":1,"label":"","label_full":"","x":0.0,"y":0.0,"z":2.0},{"id":"BE12","building":"의행","outdoor":false,"floor":1,"idx":2,"label":"매점","label_full":"매점","x":0.0,"y":0.0,"z":3.0},{"id":"BE13","building":"의행","outdoor":false,"floor":1,"idx":3,"label":"의행로비","label_full":"의행로비","x":2.0,"y":0.0,"z":2.0},{"id":"BC40","building":"창의","outdoor":false,"floor":4,"idx":0,"label":"강당","label_full":"강당","x":4.0,"y":3.0,"z":-2.0},{"id":"BC30","building":"창의","outdoor":false,"floor":3,"idx":0,"label":"화강","label_full":"화학 강의실","x":4.0,"y":1.0,"z":-2.0},{"id":"BC31","building":"창의","outdoor":false,"floor":3,"idx":1,"label":"화실","label_full":"화학 실험실","x":4.0,"y":1.0,"z":-4.0},{"id":"BC20","building":"창의","outdoor":false,"floor":2,"idx":0,"label":"화강","label_full":"화학 강의실","x":4.0,"y":-1.0,"z":-2.0},{"id":"BC21","building":"창의","outdoor":false,"floor":2,"idx":1,"label":"화실","label_full":"화학 실험실","x":4.0,"y":-1.0,"z":-4.0},{"id":"BC10","building":"창의","outdoor":false,"floor":1,"idx":0,"label":"컴강","label_full":"컴퓨터 강의실","x":4.0,"y":-3.0,"z":-2.0},{"id":"BC11","building":"창의","outdoor":false,"floor":1,"idx":1,"label":"컴강","label_full":"컴퓨터 강의실","x":4.0,"y":-3.0,"z":-4.0},{"id":"RR20","building":"야외","outdoor":true,"floor":2,"idx":0,"label":"풋살장","label_full":"풋살장","x":0.0,"y":4.0,"z":4.0},{"id":"RR21","building":"야외","outdoor":true,"floor":2,"idx":1,"label":"텃밭","label_full":"텃밭","x":2.0,"y":4.0,"z":4.0},{"id":"RR22","building":"야외","outdoor":true,"floor":2,"idx":2,"label":"","label_full":"","x":-4.0,"y":3.0,"z":1.0},{"id":"RR10","building":"야외","outdoor":true,"floor":1,"idx":0,"label":"창의입구","label_full":"창의입구","x":4.0,"y":0.0,"z":-1.0},{"id":"RR11","building":"야외","outdoor":true,"floor":1,"idx":1,"label":"","label_full":"","x":4.0,"y":0.0,"z":-2.0},{"id":"RR00","building":"야외","outdoor":true,"floor":0,"idx":0,"label":"아람관","label_full":"아람관","x":-2.0,"y":-3.0,"z":-2.0},{"id":"RR01","building":"야외","outdoor":true,"floor":0,"idx":1,"label":"운동장","label_full":"운동장","x":0.0,"y":-3.0,"z":-2.0}],"edges":[{"a":"BW40","b":"BW41","distance":64,"paren":null,"kind":"flat","rise":0,"note":""},{"a":"BW40","b":"BW30","distance":10,"paren":null,"kind":"stairs","rise":-1,"note":""},{"a":"BW41","b":"BW31","distance":10,"paren":null,"kind":"stairs","rise":-1,"note":""},{"a":"BW30","b":"BW31","distance":64,"paren":null,"kind":"flat","rise":0,"note":""},{"a":"BW30","b":"BW20","distance":10,"paren":null,"kind":"stairs","rise":-1,"note":""},{"a":"BW20","b":"BW21","distance":32,"paren":null,"kind":"flat","rise":0,"note":""},{"a":"BW20","b":"BW11","distance":48,"paren":null,"kind":"stairs","rise":-1,"note":"원본 양방향 값이 BW21–BW11과 뒤바뀜 → 48"},{"a":"BW21","b":"BW22","distance":32,"paren":null,"kind":"flat","rise":0,"note":"원본이 49/32로 불일치 → 대칭 구간 BW20–BW21(32)에 맞춰 32"},{"a":"BW21","b":"BW11","distance":21,"paren":null,"kind":"stairs","rise":-1,"note":"원본 양방향 값이 BW20–BW11과 뒤바뀜 → BW11 바로 위라 21"},{"a":"BW22","b":"BW31","distance":10,"paren":null,"kind":"stairs","rise":1,"note":""},{"a":"BW22","b":"BW11","distance":48,"paren":null,"kind":"stairs","rise":-1,"note":""},{"a":"BW22","b":"RR20","distance":31,"paren":null,"kind":"flat","rise":0,"note":""},{"a":"BW22","b":"RR21","distance":108,"paren":null,"kind":"flat","rise":0,"note":""},{"a":"BW22","b":"BE20","distance":35,"paren":null,"kind":"stairs","rise":-1,"note":""},{"a":"BW10","b":"BW11","distance":55,"paren":null,"kind":"flat","rise":0,"note":""},{"a":"BW11","b":"BW12","distance":25,"paren":null,"kind":"flat","rise":0,"note":""},{"a":"BW11","b":"RR22","distance":11,"paren":null,"kind":"slope","rise":-1,"note":""},{"a":"RR20","b":"BE13","distance":171,"paren":null,"kind":"stairs","rise":-1,"note":""},{"a":"RR20","b":"RR21","distance":77,"paren":null,"kind":"flat","rise":0,"note":"원본에서 거리 77이 '특징' 칸에 밀려 들어가 있었음"},{"a":"RR21","b":"BE13","distance":94,"paren":null,"kind":"stairs","rise":-1,"note":""},{"a":"RR22","b":"BY10","distance":46,"paren":null,"kind":"slope","rise":-1,"note":""},{"a":"RR22","b":"BY20","distance":41,"paren":null,"kind":"slope","rise":-1,"note":""},{"a":"RR22","b":"BY30","distance":42,"paren":null,"kind":"slope","rise":1,"note":""},{"a":"BE10","b":"BY10","distance":66,"paren":null,"kind":"flat","rise":0,"note":""},{"a":"BE10","b":"BE11","distance":7,"paren":null,"kind":"flat","rise":0,"note":""},{"a":"BE10","b":"BE20","distance":11,"paren":null,"kind":"stairs","rise":1,"note":""},{"a":"BE11","b":"BE12","distance":5,"paren":null,"kind":"flat","rise":0,"note":""},{"a":"BE11","b":"BE13","distance":32,"paren":null,"kind":"flat","rise":0,"note":""},{"a":"BE11","b":"BY11","distance":52,"paren":null,"kind":"flat","rise":0,"note":""},{"a":"BE13","b":"BE22","distance":12,"paren":null,"kind":"stairs","rise":1,"note":""},{"a":"BE13","b":"BU10","distance":62,"paren":null,"kind":"flat","rise":0,"note":""},{"a":"BE13","b":"BY11","distance":27,"paren":null,"kind":"flat","rise":0,"note":""},{"a":"BE20","b":"BE21","distance":35,"paren":null,"kind":"flat","rise":0,"note":""},{"a":"BE21","b":"BE22","distance":7,"paren":null,"kind":"flat","rise":0,"note":""},{"a":"BE22","b":"BE23","distance":15,"paren":null,"kind":"flat","rise":0,"note":""},{"a":"BE22","b":"BE30","distance":12,"paren":null,"kind":"stairs","rise":1,"note":""},{"a":"BY10","b":"BY11","distance":42,"paren":null,"kind":"flat","rise":0,"note":""},{"a":"BY10","b":"RR00","distance":56,"paren":null,"kind":"stairs","rise":-1,"note":""},{"a":"BY11","b":"RR01","distance":36,"paren":null,"kind":"stairs","rise":-1,"note":""},{"a":"BY11","b":"RR10","distance":58,"paren":null,"kind":"flat","rise":0,"note":""},{"a":"BY11","b":"BY12","distance":34,"paren":null,"kind":"flat","rise":0,"note":""},{"a":"BY11","b":"BY21","distance":18,"paren":6,"kind":"stairs","rise":1,"note":""},{"a":"BY12","b":"BU10","distance":30,"paren":null,"kind":"flat","rise":0,"note":""},{"a":"BY20","b":"BY21","distance":42,"paren":null,"kind":"flat","rise":0,"note":""},{"a":"BY21","b":"BY22","distance":27,"paren":null,"kind":"flat","rise":0,"note":""},{"a":"BY21","b":"BY31","distance":18,"paren":6,"kind":"stairs","rise":1,"note":""},{"a":"BY22","b":"BU20","distance":34,"paren":null,"kind":"flat","rise":0,"note":""},{"a":"BY30","b":"BY40","distance":13,"paren":null,"kind":"stairs","rise":1,"note":""},{"a":"BY30","b":"BY31","distance":46,"paren":null,"kind":"flat","rise":0,"note":""},{"a":"BY31","b":"BY32","distance":9,"paren":null,"kind":"flat","rise":0,"note":""},{"a":"BY31","b":"BY41","distance":18,"paren":6,"kind":"stairs","rise":1,"note":""},{"a":"BY40","b":"BY41","distance":46,"paren":null,"kind":"flat","rise":0,"note":""},{"a":"BU10","b":"BU20","distance":12,"paren":6,"kind":"stairs","rise":1,"note":""},{"a":"BU10","b":"RR10","distance":36,"paren":null,"kind":"flat","rise":0,"note":""},{"a":"BU20","b":"BU30","distance":12,"paren":6,"kind":"stairs","rise":1,"note":""},{"a":"RR10","b":"RR11","distance":33,"paren":null,"kind":"slope","rise":-1,"note":""},{"a":"RR10","b":"BC10","distance":34,"paren":9,"kind":"stairs","rise":-1,"note":""},{"a":"RR11","b":"BC20","distance":8,"paren":4,"kind":"stairs","rise":-1,"note":""},{"a":"RR11","b":"BC30","distance":8,"paren":4,"kind":"stairs","rise":1,"note":""},{"a":"BC10","b":"RR01","distance":36,"paren":null,"kind":"stairs","rise":1,"note":"한쪽만 '위계', 반대쪽은 빈칸 → 계단으로 처리 (확인 필요)"},{"a":"BC10","b":"BC11","distance":22,"paren":null,"kind":"flat","rise":0,"note":""},{"a":"BC10","b":"BC20","distance":15,"paren":null,"kind":"stairs","rise":1,"note":""},{"a":"BC11","b":"BC21","distance":17,"paren":null,"kind":"stairs","rise":1,"note":""},{"a":"BC20","b":"BC21","distance":26,"paren":null,"kind":"flat","rise":0,"note":""},{"a":"BC21","b":"BC31","distance":17,"paren":null,"kind":"stairs","rise":1,"note":""},{"a":"BC30","b":"BC31","distance":26,"paren":null,"kind":"flat","rise":0,"note":""},{"a":"BC30","b":"BC40","distance":37,"paren":10,"kind":"stairs","rise":1,"note":""},{"a":"RR00","b":"RR01","distance":44,"paren":null,"kind":"flat","rise":0,"note":""},{"a":"BU10","b":"BU20","distance":10,"paren":null,"kind":"elevator","rise":1,"note":"엘리베이터 (사용자 추가). 거리 10은 임의값"},{"a":"BU20","b":"BU30","distance":10,"paren":null,"kind":"elevator","rise":1,"note":"엘리베이터 (사용자 추가). 거리 10은 임의값"},{"a":"BC10","b":"BC20","distance":10,"paren":null,"kind":"elevator","rise":1,"note":"엘리베이터 (사용자 추가). 거리 10은 임의값"},{"a":"BC20","b":"BC30","distance":10,"paren":null,"kind":"elevator","rise":1,"note":"엘리베이터 (사용자 추가). 거리 10은 임의값"},{"a":"BC30","b":"BC40","distance":10,"paren":null,"kind":"elevator","rise":1,"note":"엘리베이터 (사용자 추가). 거리 10은 임의값"}]};
+//LOGIC-START
+const NODES = {}; DATA.nodes.forEach(n => NODES[n.id] = n);
+const ADJ = {}; DATA.nodes.forEach(n => ADJ[n.id] = []);
+DATA.edges.forEach(e => {
+  ADJ[e.a].push({to: e.b, d: e.distance, kind: e.kind, rise: e.rise});
+  ADJ[e.b].push({to: e.a, d: e.distance, kind: e.kind, rise: -e.rise});
+});
+const LABEL_COUNT = {}, SPOT_COUNT = {};
+DATA.nodes.forEach(n => { if (!n.label) return; LABEL_COUNT[n.label] = (LABEL_COUNT[n.label] || 0) + 1; const k = n.label + n.building + n.floor; SPOT_COUNT[k] = (SPOT_COUNT[k] || 0) + 1; });
+function where(n){ return n.outdoor ? '야외' : `${n.building} ${n.floor}층`; }
+function name(id){
+  const n = NODES[id];
+  if (!n.label) return n.outdoor ? '야외 갈림길' : `${n.building} ${n.floor}층 복도`;
+  if (LABEL_COUNT[n.label] < 2) return n.label;
+  return `${n.label} (${where(n)}${SPOT_COUNT[n.label + n.building + n.floor] > 1 ? ' ' + (n.idx + 1) + '번' : ''})`;
+}
+const ELEV_WAIT = 15;
+function cost(mode, e){
+  if (e.kind === 'stairs') return mode === 'wheel' ? Infinity : mode === 'crutch' ? e.d * 6 + 40 : e.d;
+  if (e.kind === 'slope') return mode === 'walk' ? e.d : e.d * 1.3;
+  if (e.kind === 'elevator') return e.d + ELEV_WAIT;
+  return e.d;
+}
+function dijkstra(start, goal, w){
+  const dist = {[start]: 0}, prev = {}, done = new Set();
+  while (true){
+    let u = null, best = Infinity;
+    for (const k in dist) if (!done.has(k) && dist[k] < best){ best = dist[k]; u = k; }
+    if (u === null || u === goal) break;
+    done.add(u);
+    for (const e of ADJ[u]){
+      const c = w(e); if (!isFinite(c)) continue;
+      const nd = dist[u] + c;
+      if (dist[e.to] === undefined || nd < dist[e.to]){ dist[e.to] = nd; prev[e.to] = {from: u, e}; }
+    }
+  }
+  if (dist[goal] === undefined) return null;
+  const legs = []; let cur = goal;
+  while (cur !== start){ const p = prev[cur]; legs.unshift({from: p.from, to: cur, ...p.e}); cur = p.from; }
+  return legs;
+}
+function route(start, goal, mode){
+  if (start === goal) return {legs: [], forced: false};
+  let legs = dijkstra(start, goal, e => cost(mode, e));
+  let forced = false;
+  if (!legs){ forced = true; legs = dijkstra(start, goal, e => (e.kind === 'stairs' ? 100000 : 0) + cost('crutch', e)); }
+  return {legs, forced};
+}
+function describe(legs){
+  const out = [];
+  for (let i = 0; i < legs.length; i++){
+    const l = legs[i];
+    if (l.kind === 'elevator'){
+      let j = i; while (j + 1 < legs.length && legs[j+1].kind === 'elevator' && Math.sign(legs[j+1].rise) === Math.sign(l.rise)) j++;
+      const n = j - i + 1, end = legs[j].to;
+      out.push({kind: 'elevator', text: `엘리베이터로 ${n}층 ${l.rise > 0 ? '올라가기' : '내려가기'} → ${name(end)}`, d: legs.slice(i, j+1).reduce((s, x) => s + x.d, 0)});
+      i = j; continue;
+    }
+    if (l.kind === 'flat'){
+      let j = i; while (j + 1 < legs.length && legs[j+1].kind === 'flat') j++;
+      out.push({kind: 'flat', text: `${name(legs[j].to)}까지 이동`, d: legs.slice(i, j+1).reduce((s, x) => s + x.d, 0)});
+      i = j; continue;
+    }
+    const dir = l.rise > 0 ? '올라가서' : '내려가서';
+    const t = l.kind === 'stairs' ? `계단으로 ${dir} → ${name(l.to)}`
+            : l.kind === 'slope' ? `경사로로 ${dir} → ${name(l.to)}`
+            : `${name(l.to)}까지 이동`;
+    out.push({kind: l.kind, text: t, d: l.d});
+  }
+  return out;
+}
+function reachableWithoutStairs(start){
+  const seen = new Set([start]), st = [start];
+  while (st.length){ const u = st.pop(); for (const e of ADJ[u]) if (e.kind !== 'stairs' && !seen.has(e.to)){ seen.add(e.to); st.push(e.to); } }
+  return seen;
+}
+//LOGIC-END
+
+const MODE_NAME = {wheel: '휠체어', crutch: '목발·깁스', walk: '걷기'};
+const TAG = {stairs: '계단', slope: '경사로', elevator: '엘리베이터', flat: '평지'};
+let mode = 'wheel', current = null;
+const sFrom = document.getElementById('from'), sTo = document.getElementById('to');
+function fillSelect(sel){
+  const groups = {};
+  DATA.nodes.forEach(n => { if (!n.label) return; const g = n.outdoor ? '야외' : n.building + '관'; (groups[g] = groups[g] || []).push(n); });
+  for (const g of Object.keys(groups)){
+    const og = document.createElement('optgroup'); og.label = g;
+    groups[g].sort((a, b) => a.floor - b.floor).forEach(n => { const o = document.createElement('option'); o.value = n.id; o.textContent = `${name(n.id)}${n.outdoor ? '' : ' · ' + n.floor + '층'}`; og.appendChild(o); });
+    sel.appendChild(og);
+  }
+}
+fillSelect(sFrom); fillSelect(sTo);
+sFrom.value = 'BY11'; sTo.value = 'BE21';
+document.querySelectorAll('.modes button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.modes button').forEach(x => x.classList.toggle('on', x === b));
+  mode = b.dataset.m; if (current) run();
+});
+document.getElementById('swap').onclick = () => { const t = sFrom.value; sFrom.value = sTo.value; sTo.value = t; if (current) run(); };
+document.getElementById('go').onclick = run;
+
+function run(){
+  const a = sFrom.value, b = sTo.value, box = document.getElementById('result');
+  const {legs, forced} = route(a, b, mode);
+  current = legs; box.hidden = false;
+  if (a === b){ box.innerHTML = `<div class="verdict v-ok">이미 도착해 있어요</div>`; draw(); return; }
+  const steps = describe(legs);
+  const nStairs = legs.filter(l => l.kind === 'stairs').length;
+  const total = legs.reduce((s, l) => s + l.d, 0);
+  const uses = [...new Set(legs.map(l => l.kind))].filter(k => k !== 'flat').map(k => TAG[k]);
+  let v;
+  if (forced) v = `<div class="verdict v-bad">휠체어로는 갈 수 없어요<small>계단 없는 길이 없어요. 아래는 계단을 가장 적게 지나는 경로예요 (계단 ${nStairs}구간).</small></div>`;
+  else if (nStairs) v = `<div class="verdict v-warn">계단 ${nStairs}구간을 지나요<small>${mode === 'crutch' ? '계단을 최대한 피했지만 이 구간은 피할 수 없어요.' : '최단 경로예요. 계단을 피하려면 휠체어·목발 모드를 눌러보세요.'}</small></div>`;
+  else v = `<div class="verdict v-ok">계단 없이 갈 수 있어요<small>${uses.length ? uses.join(', ') + ' 이용' : '모두 평지'}</small></div>`;
+  box.innerHTML = v +
+    `<div class="stats"><span>${MODE_NAME[mode]} 모드</span><span>총 거리 약 ${total}</span><span>${steps.length}단계</span></div>` +
+    `<ol class="steps"><li><b>${name(a)}</b>에서 출발</li>${steps.map(s => `<li>${s.text}<span class="tag t-${s.kind}">${TAG[s.kind]}</span></li>`).join('')}</ol>`;
+  draw();
+  box.scrollIntoView({behavior: 'smooth', block: 'start'});
+}
+
+const unr = reachableWithoutStairs('BY11');
+document.getElementById('unreach').innerHTML = DATA.nodes.filter(n => n.label && !unr.has(n.id)).map(n => `<li>${name(n.id)}</li>`).join('');
+
+// ---- map ----
+const cv = document.getElementById('map'), ctx = cv.getContext('2d');
+let yaw = -0.6, pitch = 0.4;
+const COL = {stairs: '#d85a30', slope: '#1d9e75', elevator: '#7f77dd', flat: '#b4b2a9'};
+function P(id){
+  const n = NODES[id]; let x = n.x, y = n.y - 2, z = n.z;
+  const cy = Math.cos(yaw), sy = Math.sin(yaw); const xz = x*cy - z*sy; let zz = x*sy + z*cy;
+  const cp = Math.cos(pitch), sp = Math.sin(pitch); const yy = y*cp - zz*sp; zz = y*sp + zz*cp;
+  const W = cv.clientWidth, H = cv.clientHeight, s = Math.min(W, H) / 15, f = 30 / (30 + zz);
+  return [W/2 + xz*s*f, H/2 - yy*s*f];
+}
+function line(a, b, color, w, dash){ ctx.strokeStyle = color; ctx.lineWidth = w; ctx.setLineDash(dash || []); ctx.beginPath(); const p = P(a), q = P(b); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.stroke(); }
+function draw(){
+  const r = cv.getBoundingClientRect(), dpr = devicePixelRatio || 1;
+  cv.width = r.width * dpr; cv.height = r.height * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const onPath = new Set(); (current || []).forEach(l => { onPath.add(l.from); onPath.add(l.to); });
+  ctx.globalAlpha = current && current.length ? 0.35 : 1;
+  DATA.edges.forEach(e => line(e.a, e.b, COL[e.kind], 1.5, e.kind === 'stairs' ? [5,4] : e.kind === 'slope' ? [2,3] : []));
+  ctx.globalAlpha = 1;
+  (current || []).forEach(l => { line(l.from, l.to, '#2f5fd0', 7); line(l.from, l.to, COL[l.kind] === COL.flat ? '#2f5fd0' : COL[l.kind], 3, l.kind === 'stairs' ? [5,4] : []); });
+  ctx.setLineDash([]);
+  DATA.nodes.forEach(n => {
+    const [x, y] = P(n.id), hit = onPath.has(n.id);
+    ctx.fillStyle = hit ? '#2f5fd0' : '#888780'; ctx.globalAlpha = !current || !current.length || hit ? 1 : 0.4;
+    ctx.beginPath(); ctx.arc(x, y, hit ? 5 : 3.5, 0, 7); ctx.fill();
+    if (n.label && (hit || !current || !current.length)){ ctx.fillStyle = hit ? '#1f1e1c' : '#6b6a65'; ctx.font = (hit ? '600 ' : '') + '11px sans-serif'; ctx.fillText(n.label, x + 6, y - 5); }
+  });
+  ctx.globalAlpha = 1;
+  if (current && current.length){
+    const s = P(current[0].from), g = P(current[current.length-1].to);
+    ctx.fillStyle = '#1d7a52'; ctx.beginPath(); ctx.arc(s[0], s[1], 7, 0, 7); ctx.fill();
+    ctx.fillStyle = '#a32d2d'; ctx.beginPath(); ctx.arc(g[0], g[1], 7, 0, 7); ctx.fill();
+  }
+}
+let drag = null;
+cv.addEventListener('pointerdown', e => { drag = [e.clientX, e.clientY]; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener('pointermove', e => { if (!drag) return; yaw += (e.clientX - drag[0]) * 0.01; pitch = Math.max(-1.4, Math.min(1.4, pitch + (e.clientY - drag[1]) * 0.01)); drag = [e.clientX, e.clientY]; draw(); });
+cv.addEventListener('pointerup', () => drag = null);
+addEventListener('resize', draw);
+draw();
+</script>
+</body>
+</html>
