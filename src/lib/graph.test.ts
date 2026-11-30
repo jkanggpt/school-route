@@ -1,5 +1,16 @@
 import { describe as suite, expect, it } from 'vitest';
-import { buildGraph, describe, difficultyOf, fuzzyIndexOf, route, search, stairCounts, unreachable } from './graph';
+import {
+  buildGraph,
+  describe,
+  difficultyOf,
+  ELEVATOR_RIDE_COST,
+  fuzzyIndexOf,
+  pathCost,
+  route,
+  search,
+  stairCounts,
+  unreachable,
+} from './graph';
 
 const g = buildGraph();
 const ids = (legs: { from: string; to: string }[]) =>
@@ -50,10 +61,11 @@ suite('route — 계단 불가', () => {
     expect(steps[0].text).toContain('엘리베이터로 4층 올라가기');
   });
 
-  it('게스트하우스는 남사 3층 계단으로만 간다', () => {
+  it('게스트하우스: 융합 엘리베이터 → 외강 3층 → 게스트하우스, 계단 없이 가능', () => {
     const r = route('BY11', 'BU31', 'no-stairs')!;
-    expect(r.forced).toBe(true);
-    expect(r.legs.at(-1)!.from).toBe('BE30');
+    expect(r.forced).toBe(false);
+    expect(r.stairs).toBe(0);
+    expect(r.legs.at(-1)!.from).toBe('BU30');
   });
 });
 
@@ -77,6 +89,27 @@ suite('route — 다른 모드', () => {
 
   it('없는 id면 null', () => {
     expect(route('NOPE', 'BY11', 'normal')).toBeNull();
+  });
+});
+
+suite('엘리베이터 비용: 한 번 타면 층수와 관계없이 계단 한 층', () => {
+  it('1층을 가든 4층을 가든 비용이 같다', () => {
+    const one = route('BU10', 'BU20', 'no-stairs')!;
+    const four = route('BU10', 'BU50', 'no-stairs')!;
+    expect(pathCost(one.legs, 'no-stairs')).toBe(ELEVATOR_RIDE_COST);
+    expect(pathCost(four.legs, 'no-stairs')).toBe(ELEVATOR_RIDE_COST);
+  });
+
+  it('일반 모드: 1층은 계단(12)이 엘리베이터(15)보다 싸고, 2층부터는 엘리베이터', () => {
+    expect(route('BU10', 'BU20', 'normal')!.legs.map((l) => l.kind)).toEqual(['stairs']);
+    expect(route('BU10', 'BU30', 'normal')!.legs.every((l) => l.kind === 'elevator')).toBe(true);
+  });
+
+  it('엘리베이터 안은 걷는 거리에 넣지 않는다', () => {
+    const r = route('BY11', 'BU50', 'no-stairs')!;
+    const walk = r.legs.filter((l) => l.kind !== 'elevator').reduce((s, l) => s + l.distance, 0);
+    expect(r.distance).toBe(walk);
+    expect(describe(r.legs).find((s) => s.kind === 'elevator')!.distance).toBe(0);
   });
 });
 
@@ -138,9 +171,10 @@ suite('search', () => {
 });
 
 suite('unreachable', () => {
-  it('예지로비 기준 계단 없이 못 가는 이름 있는 장소 26곳 (지도 업데이트 전 23곳 + 남사 4·5층, 게스트하우스)', () => {
+  it('예지로비 기준 계단 없이 못 가는 이름 있는 장소 25곳 (지도 업데이트 전 23곳 + 남사 4·5층)', () => {
     const list = unreachable('BY11');
-    expect(list).toHaveLength(26);
+    expect(list).toHaveLength(25);
+    expect(list.map((n) => n.id)).not.toContain('BU31');
     expect(list.map((n) => n.id)).not.toContain('BU50');
     expect(list.map((n) => n.id)).toContain('BE21');
     expect(list.map((n) => n.id)).not.toContain('BY31');

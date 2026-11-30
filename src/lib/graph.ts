@@ -102,10 +102,15 @@ export function buildGraph(data: SchoolData = schoolData as SchoolData): Graph {
 export const graph: Graph = buildGraph();
 
 // ---------- 비용 ----------
-export const ELEVATOR_WAIT = 15;
+/** 엘리베이터 한 번 타기 = 계단 한 층 (약 15걸음). 몇 층을 가든 같다 */
+export const ELEVATOR_RIDE_COST = 15;
 const FORCED_STAIR_PENALTY = 100000;
 
-export function legCost(mode: Mode, leg: Pick<Leg, 'kind' | 'distance'>): number {
+/**
+ * 한 구간의 비용. 엘리베이터는 타는 순간에만 ELEVATOR_RIDE_COST를 내고,
+ * 이미 엘리베이터 안에 있으면(inElevator) 더 올라가거나 내려가도 0.
+ */
+export function legCost(mode: Mode, leg: Pick<Leg, 'kind' | 'distance'>, inElevator = false): number {
   const d = leg.distance;
   switch (leg.kind) {
     case 'stairs':
@@ -113,16 +118,23 @@ export function legCost(mode: Mode, leg: Pick<Leg, 'kind' | 'distance'>): number
     case 'slope':
       return mode === 'normal' ? d : d * 1.3;
     case 'elevator':
-      return d + ELEVATOR_WAIT;
+      return inElevator ? 0 : ELEVATOR_RIDE_COST;
     default:
       return d;
   }
 }
 
-function dijkstra(g: Graph, start: string, goal: string, cost: (l: Leg) => number): Leg[] | null {
-  const dist = new Map<string, number>([[start, 0]]);
-  const prev = new Map<string, Leg>();
+type LegCostFn = (l: Leg, inElevator: boolean) => number;
+
+/** 상태 = (노드, 엘리베이터를 타고 도착했는가). 엘리베이터 탑승 비용을 한 번만 내게 하려고 상태를 나눈다 */
+function dijkstra(g: Graph, start: string, goal: string, cost: LegCostFn): Leg[] | null {
+  const key = (id: string, elev: boolean) => (elev ? `${id}#e` : id);
+  const startKey = key(start, false);
+  const dist = new Map<string, number>([[startKey, 0]]);
+  const state = new Map<string, { id: string; elev: boolean }>([[startKey, { id: start, elev: false }]]);
+  const prev = new Map<string, { leg: Leg; from: string }>();
   const done = new Set<string>();
+  let goalKey: string;
   for (;;) {
     let u: string | null = null;
     let best = Infinity;
@@ -133,27 +145,44 @@ function dijkstra(g: Graph, start: string, goal: string, cost: (l: Leg) => numbe
       }
     }
     if (u === null) return null;
-    if (u === goal) break;
+    const s = state.get(u)!;
+    if (s.id === goal) {
+      goalKey = u;
+      break;
+    }
     done.add(u);
-    for (const l of g.adj.get(u) ?? []) {
-      const c = cost(l);
-      if (!Number.isFinite(c) || done.has(l.to)) continue;
+    for (const l of g.adj.get(s.id) ?? []) {
+      const c = cost(l, s.elev);
+      const k = key(l.to, l.kind === 'elevator');
+      if (!Number.isFinite(c) || done.has(k)) continue;
       const nd = best + c;
-      const old = dist.get(l.to);
+      const old = dist.get(k);
       if (old === undefined || nd < old - 1e-9) {
-        dist.set(l.to, nd);
-        prev.set(l.to, l);
+        dist.set(k, nd);
+        state.set(k, { id: l.to, elev: l.kind === 'elevator' });
+        prev.set(k, { leg: l, from: u });
       }
     }
   }
   const legs: Leg[] = [];
-  let cur = goal;
-  while (cur !== start) {
+  let cur = goalKey;
+  while (cur !== startKey) {
     const p = prev.get(cur)!;
-    legs.unshift(p);
+    legs.unshift(p.leg);
     cur = p.from;
   }
   return legs;
+}
+
+/** 경로 전체 비용 (엘리베이터는 연속 구간을 한 번 탑승으로 계산) */
+export function pathCost(legs: Leg[], mode: Mode): number {
+  let total = 0;
+  let inElevator = false;
+  for (const l of legs) {
+    total += legCost(mode, l, inElevator);
+    inElevator = l.kind === 'elevator';
+  }
+  return total;
 }
 
 export interface RouteResult {
@@ -163,6 +192,7 @@ export interface RouteResult {
   /** 계단을 하나도 안 거치는 길이 존재하는가 (모드와 무관) */
   stairFreePossible: boolean;
   stairs: number;
+  /** 걷는 거리 (엘리베이터 안은 빼고) */
   distance: number;
 }
 
@@ -173,20 +203,20 @@ export function route(from: string, to: string, mode: Mode, g: Graph = graph): R
     forced,
     stairFreePossible,
     stairs: legs.filter((l) => l.kind === 'stairs').length,
-    distance: legs.reduce((s, l) => s + l.distance, 0),
+    distance: legs.reduce((s, l) => s + (l.kind === 'elevator' ? 0 : l.distance), 0),
   });
   if (from === to) return summarize([], false, true);
 
-  const stairFree = dijkstra(g, from, to, (l) => legCost('no-stairs', l));
+  const stairFree = dijkstra(g, from, to, (l, e) => legCost('no-stairs', l, e));
   if (mode === 'no-stairs') {
     if (stairFree) return summarize(stairFree, false, true);
     // 계단 수 × 100000 + 거리 : 계단 구간 수를 최소로 하는 경로
-    const fallback = dijkstra(g, from, to, (l) =>
-      l.kind === 'stairs' ? FORCED_STAIR_PENALTY + l.distance : legCost('no-stairs', l),
+    const fallback = dijkstra(g, from, to, (l, e) =>
+      l.kind === 'stairs' ? FORCED_STAIR_PENALTY + l.distance : legCost('no-stairs', l, e),
     );
     return fallback ? summarize(fallback, true, false) : null;
   }
-  const legs = dijkstra(g, from, to, (l) => legCost(mode, l));
+  const legs = dijkstra(g, from, to, (l, e) => legCost(mode, l, e));
   return legs ? summarize(legs, false, stairFree !== null) : null;
 }
 
@@ -204,7 +234,8 @@ export interface Step {
 export function describe(legs: Leg[], g: Graph = graph): Step[] {
   const out: Step[] = [];
   const nm = (id: string) => g.name.get(id) ?? id;
-  const sum = (ls: Leg[]) => ls.reduce((s, l) => s + l.distance, 0);
+  // 엘리베이터 안은 걷는 거리가 아니므로 0
+  const sum = (ls: Leg[]) => ls.reduce((s, l) => s + (l.kind === 'elevator' ? 0 : l.distance), 0);
   for (let i = 0; i < legs.length; i++) {
     const l = legs[i];
     let j = i;

@@ -243,7 +243,7 @@ export default function App() {
       </section>
 
       <footer className="foot">
-        데이터: 직접 실측한 교내 이동 경로 · 거리 단위는 걸음 기준 추정 · 엘리베이터 거리는 임의값
+        데이터: 직접 실측한 교내 이동 경로 · 거리 단위는 걸음 기준 추정
       </footer>
     </main>
   );
@@ -344,7 +344,7 @@ function Result({ from, to, mode, result, steps, onShare }: ResultProps) {
               {s.text}
               <span className="step-meta">
                 <span className={`tag t-${s.kind}`}>{TAG[s.kind]}</span>
-                <span className="step-dist">약 {Math.round(s.distance)}걸음</span>
+                {s.kind !== 'elevator' && <span className="step-dist">약 {Math.round(s.distance)}걸음</span>}
               </span>
             </span>
           </li>
