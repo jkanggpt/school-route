@@ -34,6 +34,14 @@ suite('route — 계단 불가', () => {
     expect(r.legs.some((l) => l.kind === 'slope')).toBe(true);
   });
 
+  it('게스트하우스는 강당(창의 엘리베이터)과 이어져 있지 않다', () => {
+    const bn30 = g.adj.get('BN30')!.map((l) => l.to);
+    expect(bn30).not.toContain('BC40');
+    expect(g.adj.get('BN30')!.every((l) => l.kind !== 'elevator')).toBe(true);
+    // 강당에서 게스트하우스로 가려면 계단을 거쳐야 한다
+    expect(route('BC40', 'BN30', 'no-stairs')!.forced).toBe(true);
+  });
+
   it('강당 → 신관 5층: 창의 엘리베이터 3층이 한 단계', () => {
     const r = route('BC40', 'BN50', 'no-stairs')!;
     const steps = describe(r.legs);

@@ -195,7 +195,7 @@ export default function App() {
           <li><i className="dot dot-hard" />힘듦 · 계단 1구간</li>
           <li><i className="dot dot-very-hard" />어려움 · 계단 2구간 이상</li>
         </ul>
-        <p className="hint">드래그해서 돌려보세요 (지도를 선택하고 방향키로도 돌릴 수 있어요)</p>
+        <p className="hint">희미한 상자는 건물이에요. 드래그해서 돌려보세요 (지도를 선택하고 방향키로도 돌릴 수 있어요)</p>
       </section>
 
       <section className="card">

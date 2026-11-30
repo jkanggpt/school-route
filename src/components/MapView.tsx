@@ -64,6 +64,61 @@ const EXTENT = (() => {
   return { x: mx, y: my };
 })();
 
+/** 건물 구분용 상자: 건물별 노드 범위 + 여백 (야외 제외) */
+const BOX_COLOR: Record<string, string> = {
+  예지: '#4a6fd1',
+  의행: '#a35fa0',
+  융합: '#2f8fa0',
+  창의: '#8a7560',
+  우암: '#66707f',
+  신관: '#7b6cc9',
+};
+const BOX_PAD = { x: 0.7, y: 0.6, z: 0.7 };
+type Vec3 = [number, number, number];
+const BUILDINGS = (() => {
+  const by = new Map<string, { min: Vec3; max: Vec3 }>();
+  for (const n of graph.nodes) {
+    if (n.outdoor) continue;
+    const b = by.get(n.building) ?? { min: [Infinity, Infinity, Infinity] as Vec3, max: [-Infinity, -Infinity, -Infinity] as Vec3 };
+    const p: Vec3 = [n.x, n.y, n.z];
+    for (let i = 0; i < 3; i++) {
+      b.min[i] = Math.min(b.min[i], p[i]);
+      b.max[i] = Math.max(b.max[i], p[i]);
+    }
+    by.set(n.building, b);
+  }
+  const pad: Vec3 = [BOX_PAD.x, BOX_PAD.y, BOX_PAD.z];
+  return [...by].map(([name, { min, max }]) => {
+    const lo = min.map((v, i) => v - pad[i]) as Vec3;
+    const hi = max.map((v, i) => v + pad[i]) as Vec3;
+    // 꼭짓점 i: x = bit0, y = bit1, z = bit2
+    const corners: Vec3[] = Array.from({ length: 8 }, (_, i) => [
+      i & 1 ? hi[0] : lo[0],
+      i & 2 ? hi[1] : lo[1],
+      i & 4 ? hi[2] : lo[2],
+    ]);
+    return { name, label: name === '신관' ? '신관' : `${name}관`, color: BOX_COLOR[name] ?? '#888780', corners };
+  });
+})();
+const BOX_EDGES: [number, number][] = [];
+for (let i = 0; i < 8; i++) for (const bit of [1, 2, 4]) if (!(i & bit)) BOX_EDGES.push([i, i | bit]);
+
+function convexHull(pts: [number, number][]): [number, number][] {
+  const p = [...pts].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cross = (o: number[], a: number[], b: number[]) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lower: [number, number][] = [];
+  for (const q of p) {
+    while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], q) <= 0) lower.pop();
+    lower.push(q);
+  }
+  const upper: [number, number][] = [];
+  for (const q of p.reverse()) {
+    while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], q) <= 0) upper.pop();
+    upper.push(q);
+  }
+  return lower.slice(0, -1).concat(upper.slice(0, -1));
+}
+
 function fitScale(W: number, H: number): number {
   return Math.min((W / 2 - 22) / EXTENT.x, (H / 2 - 18) / EXTENT.y);
 }
@@ -94,15 +149,18 @@ export default function MapView({ legs, from, to, counts }: Props) {
     const { yaw, pitch } = view.current;
     const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
     const s = fitScale(W, H);
-    const P = (id: string): [number, number] => {
-      const n = graph.byId.get(id)!;
-      const x = n.x - CX, y = n.y - CY, z = n.z - CZ;
+    const project = (px: number, py: number, pz: number): [number, number] => {
+      const x = px - CX, y = py - CY, z = pz - CZ;
       const xz = x * cy - z * sy;
       let zz = x * sy + z * cy;
       const yy = y * cp - zz * sp;
       zz = y * sp + zz * cp;
       const f = 45 / (45 + zz);
       return [W / 2 + xz * s * f, H / 2 - yy * s * f];
+    };
+    const P = (id: string): [number, number] => {
+      const n = graph.byId.get(id)!;
+      return project(n.x, n.y, n.z);
     };
     const line = (a: string, b: string, color: string, width: number, dash: number[]) => {
       const p = P(a), q = P(b);
@@ -122,6 +180,45 @@ export default function MapView({ legs, from, to, counts }: Props) {
       onPath.add(l.to);
     });
 
+    const FONT = 'system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+
+    // 건물 상자 (아주 희미하게)
+    ctx.lineJoin = 'round';
+    for (const b of BUILDINGS) {
+      const pts = b.corners.map((c) => project(c[0], c[1], c[2]));
+      const hull = convexHull(pts);
+      ctx.globalAlpha = 0.06;
+      ctx.fillStyle = b.color;
+      ctx.beginPath();
+      hull.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+      ctx.closePath();
+      ctx.fill();
+      ctx.globalAlpha = 0.22;
+      ctx.strokeStyle = b.color;
+      ctx.lineWidth = 1;
+      ctx.setLineDash([]);
+      ctx.beginPath();
+      for (const [i, j] of BOX_EDGES) {
+        ctx.moveTo(pts[i][0], pts[i][1]);
+        ctx.lineTo(pts[j][0], pts[j][1]);
+      }
+      ctx.stroke();
+      // 건물 이름: 상자 윗면 가운데 위
+      const topFace = pts.filter((_, i) => i & 2);
+      const top: [number, number] = [
+        topFace.reduce((a, q) => a + q[0], 0) / topFace.length,
+        Math.min(...topFace.map((q) => q[1])),
+      ];
+      ctx.globalAlpha = 0.75;
+      ctx.font = `600 12px ${FONT}`;
+      ctx.fillStyle = b.color;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'bottom';
+      ctx.fillText(b.label, Math.min(W - 20, Math.max(20, top[0])), Math.max(14, top[1] - 3));
+      ctx.textAlign = 'start';
+    }
+    ctx.globalAlpha = 1;
+
     // 전체 그래프 (흐리게)
     ctx.lineCap = 'round';
     ctx.globalAlpha = hasRoute ? 0.45 : 0.9;
@@ -134,7 +231,6 @@ export default function MapView({ legs, from, to, counts }: Props) {
     ctx.setLineDash([]);
 
     // 노드: 출발점 기준 난이도 색 (이름 있는 장소는 크게)
-    const FONT = 'system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
     for (const n of graph.nodes) {
       const [x, y] = P(n.id);
       const hit = onPath.has(n.id);

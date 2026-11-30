@@ -225,8 +225,12 @@ export function describe(legs: Leg[], g: Graph = graph): Step[] {
     if (l.kind === 'flat') {
       text = `${nm(end)}까지 이동`;
     } else if (l.kind === 'elevator') {
-      // 엘리베이터 한 구간 = 한 층 (건물마다 층 번호 체계가 달라 구간 수로 센다)
-      text = `엘리베이터로 ${run.length}층 ${up ? '올라가기' : '내려가기'} → ${nm(end)}`;
+      // 건물마다 층 번호 체계가 달라 높이(y, 한 층 = 2)로 센다. 최소 구간당 1층
+      const floors = run.reduce((acc, x) => {
+        const dy = Math.abs(g.byId.get(x.to)!.y - g.byId.get(x.from)!.y);
+        return acc + Math.max(1, Math.round(dy / 2));
+      }, 0);
+      text = `엘리베이터로 ${floors}층 ${up ? '올라가기' : '내려가기'} → ${nm(end)}`;
     } else if (l.kind === 'stairs') {
       text = `계단으로 ${up ? '올라가기' : '내려가기'} → ${nm(end)}`;
     } else {
