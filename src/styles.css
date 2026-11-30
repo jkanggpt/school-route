@@ -784,15 +784,6 @@ input {
     align-items: start;
   }
 
-  .col-map {
-    position: sticky;
-    top: 16px;
-  }
-
-  .map-card {
-    margin-bottom: 0;
-  }
-
   .map-card .map-canvas {
     height: calc(100vh - 320px);
     min-height: 440px;

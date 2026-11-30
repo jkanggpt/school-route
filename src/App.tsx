@@ -124,6 +124,32 @@ export default function App() {
 
       <div className="layout">
         <div className="col-controls">
+      <section ref={resultRef} className="card result" aria-label="이동 방식과 경로 결과">
+        <fieldset className="modes">
+          <legend className="field-label">이동 방식</legend>
+          <div className="seg" role="group" aria-label="이동 방식">
+            {MODES.map((m) => (
+              <button
+                key={m}
+                type="button"
+                className={'seg-btn' + (mode === m ? ' is-on' : '')}
+                aria-pressed={mode === m}
+                onClick={() => setMode(m)}
+              >
+                <span className="seg-title">{MODE_INFO[m].title}</span>
+                <span className="seg-sub">{MODE_INFO[m].sub}</span>
+              </button>
+            ))}
+          </div>
+        </fieldset>
+        <div aria-live="polite">
+          <Result from={from} to={to} mode={mode} result={result} steps={steps} onShare={share} />
+        </div>
+        <p className="toast" role="status">
+          {toast}
+        </p>
+      </section>
+
       <section className="card" aria-label="출발과 도착">
         <div className="places">
           <Combobox
@@ -156,30 +182,26 @@ export default function App() {
         </div>
       </section>
 
-      <section ref={resultRef} className="card result" aria-label="이동 방식과 경로 결과">
-        <fieldset className="modes">
-          <legend className="field-label">이동 방식</legend>
-          <div className="seg" role="group" aria-label="이동 방식">
-            {MODES.map((m) => (
-              <button
-                key={m}
-                type="button"
-                className={'seg-btn' + (mode === m ? ' is-on' : '')}
-                aria-pressed={mode === m}
-                onClick={() => setMode(m)}
-              >
-                <span className="seg-title">{MODE_INFO[m].title}</span>
-                <span className="seg-sub">{MODE_INFO[m].sub}</span>
-              </button>
-            ))}
-          </div>
-        </fieldset>
-        <div aria-live="polite">
-          <Result from={from} to={to} mode={mode} result={result} steps={steps} onShare={share} />
+
         </div>
-        <p className="toast" role="status">
-          {toast}
-        </p>
+        <div className="col-map">
+      <section className="card map-card" aria-label="3D 지도">
+        <h2 className="card-title">3D 지도</h2>
+        <MapView legs={result?.legs ?? []} from={from} to={to} counts={counts} />
+        <ul className="legend" aria-label="지도 범례">
+          <li><i className="lg lg-route" />내 경로</li>
+          <li><i className="lg lg-stairs" />계단</li>
+          <li><i className="lg lg-slope" />경사로</li>
+          <li><i className="lg lg-elev" />엘리베이터</li>
+          <li><i className="flag flag-start">출발</i></li>
+          <li><i className="flag flag-end">도착</i></li>
+        </ul>
+        <ul className="legend" aria-label="장소 색 (출발점 기준)">
+          <li><i className="dot dot-easy" />쉬움 · 계단 없이</li>
+          <li><i className="dot dot-hard" />힘듦 · 계단 1구간</li>
+          <li><i className="dot dot-very-hard" />어려움 · 계단 2구간 이상</li>
+        </ul>
+        <p className="hint">드래그로 돌리기 · 휠이나 두 손가락으로 확대 · 희미한 상자는 건물이에요</p>
       </section>
 
       <section className="card blocked-card">
@@ -224,26 +246,6 @@ export default function App() {
             )}
           {from && blockedCount > 0 && <p className="hint">장소를 누르면 도착지로 정해서 계단을 가장 적게 지나는 길을 보여드려요.</p>}
         </details>
-      </section>
-        </div>
-        <div className="col-map">
-      <section className="card map-card" aria-label="3D 지도">
-        <h2 className="card-title">3D 지도</h2>
-        <MapView legs={result?.legs ?? []} from={from} to={to} counts={counts} />
-        <ul className="legend" aria-label="지도 범례">
-          <li><i className="lg lg-route" />내 경로</li>
-          <li><i className="lg lg-stairs" />계단</li>
-          <li><i className="lg lg-slope" />경사로</li>
-          <li><i className="lg lg-elev" />엘리베이터</li>
-          <li><i className="flag flag-start">출발</i></li>
-          <li><i className="flag flag-end">도착</i></li>
-        </ul>
-        <ul className="legend" aria-label="장소 색 (출발점 기준)">
-          <li><i className="dot dot-easy" />쉬움 · 계단 없이</li>
-          <li><i className="dot dot-hard" />힘듦 · 계단 1구간</li>
-          <li><i className="dot dot-very-hard" />어려움 · 계단 2구간 이상</li>
-        </ul>
-        <p className="hint">드래그로 돌리기 · 휠이나 두 손가락으로 확대 · 희미한 상자는 건물이에요</p>
       </section>
         </div>
       </div>
