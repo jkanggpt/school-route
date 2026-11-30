@@ -99,7 +99,7 @@ input {
 /* ---------- 이동 방식 ---------- */
 .modes {
   border: 0;
-  margin: 0 0 16px;
+  margin: 0 0 14px;
   padding: 0;
   min-width: 0;
 }
@@ -512,6 +512,35 @@ input {
 }
 
 /* ---------- 지도 ---------- */
+.map-wrap {
+  position: relative;
+}
+
+.map-tools {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.map-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  border: 1px solid var(--field);
+  background: rgba(255, 255, 255, 0.94);
+  font-size: 22px;
+  line-height: 1;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.map-btn:hover {
+  background: #f1efe8;
+}
+
 .map-canvas {
   display: block;
   width: 100%;
@@ -716,6 +745,58 @@ input {
   color: var(--sub);
   text-align: center;
   margin-top: 24px;
+}
+
+/* 모바일: 출발·도착 → 이동 방식·결과 → 지도 → 갈 수 없는 곳 순서 */
+.layout {
+  display: flex;
+  flex-direction: column;
+}
+
+.col-controls,
+.col-map {
+  display: contents;
+}
+
+.blocked-card {
+  order: 1;
+}
+
+/* ---------- 데스크탑(가로 화면): 왼쪽 설정, 오른쪽 지도 ---------- */
+@media (min-width: 960px) and (orientation: landscape) {
+  .col-controls,
+  .col-map {
+    display: block;
+  }
+
+  .blocked-card {
+    order: 0;
+  }
+
+  .page {
+    max-width: 1320px;
+  }
+
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(380px, 460px) 1fr;
+    gap: 20px;
+    align-items: start;
+  }
+
+  .col-map {
+    position: sticky;
+    top: 16px;
+  }
+
+  .map-card {
+    margin-bottom: 0;
+  }
+
+  .map-card .map-canvas {
+    height: calc(100vh - 320px);
+    min-height: 440px;
+  }
 }
 
 @media (min-width: 600px) {

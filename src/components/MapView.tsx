@@ -124,7 +124,7 @@ function fitScale(W: number, H: number): number {
 
 export default function MapView({ legs, from, to, counts }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const view = useRef({ yaw: -0.6, pitch: DEFAULT_PITCH });
+  const view = useRef({ yaw: -0.6, pitch: DEFAULT_PITCH, zoom: 1, panX: 0, panY: 0 });
   const dataRef = useRef({ legs, from, to, counts });
   dataRef.current = { legs, from, to, counts };
 
@@ -145,9 +145,9 @@ export default function MapView({ legs, from, to, counts }: Props) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
 
-    const { yaw, pitch } = view.current;
+    const { yaw, pitch, zoom, panX, panY } = view.current;
     const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
-    const s = fitScale(W, H);
+    const s = fitScale(W, H) * zoom;
     const project = (px: number, py: number, pz: number): [number, number] => {
       const x = px - CX, y = py - CY, z = pz - CZ;
       const xz = x * cy - z * sy;
@@ -155,7 +155,7 @@ export default function MapView({ legs, from, to, counts }: Props) {
       const yy = y * cp - zz * sp;
       zz = y * sp + zz * cp;
       const f = 45 / (45 + zz);
-      return [W / 2 + xz * s * f, H / 2 - yy * s * f];
+      return [W / 2 + panX + xz * s * f, H / 2 + panY - yy * s * f];
     };
     const P = (id: string): [number, number] => {
       const n = graph.byId.get(id)!;
@@ -328,8 +328,7 @@ export default function MapView({ legs, from, to, counts }: Props) {
     };
   }, [draw]);
 
-  // 드래그 회전 (마우스·터치 공통 pointer 이벤트)
-  const drag = useRef<{ x: number; y: number; id: number } | null>(null);
+  // ---------- 조작: 한 손가락/마우스 드래그 = 회전, 휠·두 손가락 = 확대·이동 ----------
   const rotate = (dx: number, dy: number) => {
     const v = view.current;
     v.yaw += dx * 0.01;
@@ -337,37 +336,119 @@ export default function MapView({ legs, from, to, counts }: Props) {
     draw();
   };
 
+  /** (cx, cy) 화면 지점을 중심으로 k배 확대 */
+  const zoomAt = useCallback(
+    (k: number, cx?: number, cy?: number) => {
+      const cv = canvasRef.current;
+      if (!cv) return;
+      const v = view.current;
+      const next = Math.max(0.6, Math.min(5, v.zoom * k));
+      const r = next / v.zoom;
+      const ox = (cx ?? cv.clientWidth / 2) - cv.clientWidth / 2;
+      const oy = (cy ?? cv.clientHeight / 2) - cv.clientHeight / 2;
+      v.panX = ox - (ox - v.panX) * r;
+      v.panY = oy - (oy - v.panY) * r;
+      v.zoom = next;
+      draw();
+    },
+    [draw],
+  );
+
+  const resetView = () => {
+    Object.assign(view.current, { yaw: -0.6, pitch: DEFAULT_PITCH, zoom: 1, panX: 0, panY: 0 });
+    draw();
+  };
+
+  // 휠 확대 (passive 리스너로는 페이지 스크롤을 막을 수 없어서 직접 등록)
+  useEffect(() => {
+    const cv = canvasRef.current;
+    if (!cv) return;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const rect = cv.getBoundingClientRect();
+      zoomAt(Math.exp(-e.deltaY * 0.0015), e.clientX - rect.left, e.clientY - rect.top);
+    };
+    cv.addEventListener('wheel', onWheel, { passive: false });
+    return () => cv.removeEventListener('wheel', onWheel);
+  }, [zoomAt]);
+
+  const pointers = useRef(new Map<number, { x: number; y: number }>());
+  const pinch = useRef<{ dist: number; mx: number; my: number } | null>(null);
+  const local = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+  };
+  const pinchState = () => {
+    const [a, b] = [...pointers.current.values()];
+    return { dist: Math.hypot(a.x - b.x, a.y - b.y), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 };
+  };
+  const release = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    pointers.current.delete(e.pointerId);
+    pinch.current = pointers.current.size === 2 ? pinchState() : null;
+  };
+
   return (
-    <canvas
-      ref={canvasRef}
-      className="map-canvas"
-      role="img"
-      tabIndex={0}
-      aria-label="학교 3D 지도. 드래그하거나 방향키로 돌려볼 수 있어요."
-      onPointerDown={(e) => {
-        drag.current = { x: e.clientX, y: e.clientY, id: e.pointerId };
-        e.currentTarget.setPointerCapture(e.pointerId);
-      }}
-      onPointerMove={(e) => {
-        const d = drag.current;
-        if (!d || d.id !== e.pointerId) return;
-        rotate(e.clientX - d.x, e.clientY - d.y);
-        drag.current = { x: e.clientX, y: e.clientY, id: e.pointerId };
-      }}
-      onPointerUp={() => (drag.current = null)}
-      onPointerCancel={() => (drag.current = null)}
-      onKeyDown={(e) => {
-        const k: Record<string, [number, number]> = {
-          ArrowLeft: [-20, 0],
-          ArrowRight: [20, 0],
-          ArrowUp: [0, -20],
-          ArrowDown: [0, 20],
-        };
-        if (k[e.key]) {
-          e.preventDefault();
-          rotate(...k[e.key]);
-        }
-      }}
-    />
+    <div className="map-wrap">
+      <canvas
+        ref={canvasRef}
+        className="map-canvas"
+        role="img"
+        tabIndex={0}
+        aria-label="학교 3D 지도. 드래그하거나 방향키로 돌리고, + - 키로 확대할 수 있어요."
+        onPointerDown={(e) => {
+          e.currentTarget.setPointerCapture(e.pointerId);
+          pointers.current.set(e.pointerId, local(e));
+          if (pointers.current.size === 2) pinch.current = pinchState();
+        }}
+        onPointerMove={(e) => {
+          const prev = pointers.current.get(e.pointerId);
+          if (!prev) return;
+          const p = local(e);
+          pointers.current.set(e.pointerId, p);
+          if (pointers.current.size >= 2 && pinch.current) {
+            const now = pinchState();
+            const v = view.current;
+            v.panX += now.mx - pinch.current.mx;
+            v.panY += now.my - pinch.current.my;
+            if (pinch.current.dist > 0) zoomAt(now.dist / pinch.current.dist, now.mx, now.my);
+            else draw();
+            pinch.current = now;
+          } else if (pointers.current.size === 1) {
+            rotate(p.x - prev.x, p.y - prev.y);
+          }
+        }}
+        onPointerUp={release}
+        onPointerCancel={release}
+        onKeyDown={(e) => {
+          const k: Record<string, [number, number]> = {
+            ArrowLeft: [-20, 0],
+            ArrowRight: [20, 0],
+            ArrowUp: [0, -20],
+            ArrowDown: [0, 20],
+          };
+          if (k[e.key]) {
+            e.preventDefault();
+            rotate(...k[e.key]);
+          } else if (e.key === '+' || e.key === '=') {
+            e.preventDefault();
+            zoomAt(1.25);
+          } else if (e.key === '-') {
+            e.preventDefault();
+            zoomAt(0.8);
+          }
+        }}
+      />
+      <div className="map-tools" role="group" aria-label="지도 확대">
+        <button type="button" className="map-btn" aria-label="확대" onClick={() => zoomAt(1.3)}>
+          +
+        </button>
+        <button type="button" className="map-btn" aria-label="축소" onClick={() => zoomAt(1 / 1.3)}>
+          −
+        </button>
+        <button type="button" className="map-btn" aria-label="처음 보기로" onClick={resetView}>
+          <span aria-hidden="true">⟲</span>
+        </button>
+      </div>
+    </div>
   );
 }
