@@ -229,6 +229,27 @@ export default function MapView({ legs, from, to, counts }: Props) {
     for (const l of legs) line(l.from, l.to, COLOR[l.kind], 6, DASH[l.kind]);
     ctx.setLineDash([]);
 
+    // 평소 닫힌 길: 구간 가운데에 X
+    const closedOnRoute = new Set(legs.filter((l) => l.closed).map((l) => [l.from, l.to].sort().join('|')));
+    for (const e of graph.edges) {
+      if (!e.closed) continue;
+      const p = P(e.a), q = P(e.b);
+      const mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2;
+      const hot = closedOnRoute.has([e.a, e.b].sort().join('|'));
+      const r = hot ? 8 : 6;
+      ctx.lineCap = 'round';
+      for (const [color, width] of [['#ffffff', hot ? 7 : 5.5], [hot ? '#b42318' : '#3a2a1a', hot ? 3.5 : 2.5]] as const) {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        ctx.beginPath();
+        ctx.moveTo(mx - r, my - r);
+        ctx.lineTo(mx + r, my + r);
+        ctx.moveTo(mx + r, my - r);
+        ctx.lineTo(mx - r, my + r);
+        ctx.stroke();
+      }
+    }
+
     // 노드: 출발점 기준 난이도 색 (이름 있는 장소는 크게)
     for (const n of graph.nodes) {
       const [x, y] = P(n.id);

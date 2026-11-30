@@ -375,6 +375,93 @@ input {
   color: var(--bad);
 }
 
+/* ---------- 평소 닫힌 길 안내 ---------- */
+.notice {
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin: -4px 0 14px;
+  border: 1px solid var(--line);
+}
+
+.notice-closed {
+  background: #fff6e8;
+  border-color: #e9b46a;
+}
+
+.notice-info {
+  background: #f1f4fb;
+  border-color: #c4cfea;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.notice-title {
+  margin: 0;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.notice-sub {
+  margin: 4px 0 10px;
+  font-size: 16px;
+}
+
+.x-badge {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  background: #3a2a1a;
+  color: #fff;
+  font-size: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.notice-btn {
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--ink);
+  background: #fff;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: left;
+}
+
+.notice-closed .notice-btn {
+  width: 100%;
+}
+
+.notice-btn:hover {
+  background: #f1efe8;
+}
+
+.notice-btn-sub {
+  display: block;
+  font-size: 15px;
+  font-weight: 400;
+  color: var(--sub);
+}
+
+.t-closed {
+  background: #3a2a1a;
+  color: #fff;
+}
+
+.x-legend {
+  font-style: normal;
+  font-weight: 800;
+  color: #3a2a1a;
+}
+
 .stats {
   display: flex;
   flex-wrap: wrap;

@@ -113,6 +113,38 @@ suite('엘리베이터 비용: 한 번 타면 층수와 관계없이 계단 한 
   });
 });
 
+suite('평소 닫힌 길 (체육관–외강, 외강–게스트하우스)', () => {
+  const closedPairs = g.edges.filter((e) => e.closed).map((e) => [e.a, e.b].sort().join('-'));
+
+  it('두 구간이 닫힌 길로 표시돼 있다', () => {
+    expect(closedPairs.sort()).toEqual(['BU30-BU31', 'BU30-BY33']);
+  });
+
+  it('기본 경로가 닫힌 길을 지나면 알려 준다', () => {
+    const r = route('BY11', 'BY31', 'no-stairs')!;
+    expect(r.closedLegs.length).toBe(1);
+    const steps = describe(r.legs);
+    const closedStep = steps.find((x) => x.closed)!;
+    expect(closedStep.legs).toBe(1); // 닫힌 길은 평지와 합치지 않고 따로 한 단계
+    expect(closedStep.text).toContain('체육관');
+  });
+
+  it('닫힌 길을 피하면 경사로로 돌아간다', () => {
+    const r = route('BY11', 'BY31', 'no-stairs', { avoidClosed: true })!;
+    expect(r.closedLegs).toHaveLength(0);
+    expect(r.stairs).toBe(0);
+    expect(r.legs.some((l) => l.kind === 'slope')).toBe(true);
+  });
+
+  it('게스트하우스는 닫힌 길을 피하면 계단(남사 3층) 없이는 못 간다', () => {
+    expect(route('BY11', 'BU31', 'no-stairs')!.forced).toBe(false);
+    const r = route('BY11', 'BU31', 'no-stairs', { avoidClosed: true })!;
+    expect(r.forced).toBe(true);
+    expect(r.closedLegs).toHaveLength(0);
+    expect(unreachable('BY11', { avoidClosed: true }).map((n) => n.id)).toContain('BU31');
+  });
+});
+
 suite('describe', () => {
   it('연속 평지 구간은 하나로 합친다', () => {
     const r = route('BY11', 'BY22', 'no-stairs')!;

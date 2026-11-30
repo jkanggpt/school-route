@@ -26,6 +26,8 @@ export interface SchoolEdge {
   kind: Kind;
   rise: number;
   note?: string;
+  /** 평소 닫혀 있는 길 */
+  closed?: boolean;
 }
 
 export interface SchoolData {
@@ -40,6 +42,13 @@ export interface Leg {
   distance: number;
   kind: Kind;
   rise: number;
+  /** 평소 닫혀 있는 길 */
+  closed?: boolean;
+}
+
+export interface RouteOptions {
+  /** 평소 닫혀 있는 길은 쓰지 않는다 */
+  avoidClosed?: boolean;
 }
 
 export interface Graph {
@@ -66,8 +75,9 @@ export function buildGraph(data: SchoolData = schoolData as SchoolData): Graph {
     adj.set(n.id, []);
   }
   for (const e of data.edges) {
-    adj.get(e.a)?.push({ from: e.a, to: e.b, distance: e.distance, kind: e.kind, rise: e.rise });
-    adj.get(e.b)?.push({ from: e.b, to: e.a, distance: e.distance, kind: e.kind, rise: -e.rise });
+    const closed = !!e.closed;
+    adj.get(e.a)?.push({ from: e.a, to: e.b, distance: e.distance, kind: e.kind, rise: e.rise, closed });
+    adj.get(e.b)?.push({ from: e.b, to: e.a, distance: e.distance, kind: e.kind, rise: -e.rise, closed });
   }
 
   // 같은 이름 구분: 이름이 여러 개면 위치를, 같은 층에도 여러 개면 1번/2번을 붙인다.
@@ -127,7 +137,7 @@ export function legCost(mode: Mode, leg: Pick<Leg, 'kind' | 'distance'>, inEleva
 type LegCostFn = (l: Leg, inElevator: boolean) => number;
 
 /** 상태 = (노드, 엘리베이터를 타고 도착했는가). 엘리베이터 탑승 비용을 한 번만 내게 하려고 상태를 나눈다 */
-function dijkstra(g: Graph, start: string, goal: string, cost: LegCostFn): Leg[] | null {
+function search3(g: Graph, start: string, goal: string, cost: LegCostFn): Leg[] | null {
   const key = (id: string, elev: boolean) => (elev ? `${id}#e` : id);
   const startKey = key(start, false);
   const dist = new Map<string, number>([[startKey, 0]]);
@@ -194,16 +204,29 @@ export interface RouteResult {
   stairs: number;
   /** 걷는 거리 (엘리베이터 안은 빼고) */
   distance: number;
+  /** 경로에 들어간 평소 닫힌 길 */
+  closedLegs: Leg[];
 }
 
-export function route(from: string, to: string, mode: Mode, g: Graph = graph): RouteResult | null {
+export function route(
+  from: string,
+  to: string,
+  mode: Mode,
+  opts: RouteOptions = {},
+  g: Graph = graph,
+): RouteResult | null {
   if (!g.byId.has(from) || !g.byId.has(to)) return null;
+  // 닫힌 길을 피하는 옵션이면 그 구간은 못 지나가는 것으로
+  const blocked = (l: Leg) => !!opts.avoidClosed && !!l.closed;
+  const dijkstra = (gg: Graph, a: string, b: string, cost: LegCostFn) =>
+    search3(gg, a, b, (l, e) => (blocked(l) ? Infinity : cost(l, e)));
   const summarize = (legs: Leg[], forced: boolean, stairFreePossible: boolean): RouteResult => ({
     legs,
     forced,
     stairFreePossible,
     stairs: legs.filter((l) => l.kind === 'stairs').length,
     distance: legs.reduce((s, l) => s + (l.kind === 'elevator' ? 0 : l.distance), 0),
+    closedLegs: legs.filter((l) => l.closed),
   });
   if (from === to) return summarize([], false, true);
 
@@ -229,6 +252,8 @@ export interface Step {
   to: string;
   /** 합쳐진 원래 구간 수 */
   legs: number;
+  /** 평소 닫혀 있는 길이 들어 있는가 */
+  closed: boolean;
 }
 
 export function describe(legs: Leg[], g: Graph = graph): Step[] {
@@ -240,7 +265,8 @@ export function describe(legs: Leg[], g: Graph = graph): Step[] {
     const l = legs[i];
     let j = i;
     if (l.kind === 'flat') {
-      while (j + 1 < legs.length && legs[j + 1].kind === 'flat') j++;
+      // 닫힌 길은 따로 한 단계로 보여 준다
+      while (j + 1 < legs.length && legs[j + 1].kind === 'flat' && !!legs[j + 1].closed === !!l.closed) j++;
     } else if (l.kind === 'elevator') {
       while (
         j + 1 < legs.length &&
@@ -267,20 +293,28 @@ export function describe(legs: Leg[], g: Graph = graph): Step[] {
     } else {
       text = `경사로로 ${up ? '올라가기' : '내려가기'} → ${nm(end)}`;
     }
-    out.push({ kind: l.kind, text, distance: sum(run), from: l.from, to: end, legs: run.length });
+    out.push({
+      kind: l.kind,
+      text,
+      distance: sum(run),
+      from: l.from,
+      to: end,
+      legs: run.length,
+      closed: run.some((x) => x.closed),
+    });
     i = j;
   }
   return out;
 }
 
 // ---------- 계단 없이 못 가는 곳 ----------
-export function reachableWithoutStairs(start: string, g: Graph = graph): Set<string> {
+export function reachableWithoutStairs(start: string, opts: RouteOptions = {}, g: Graph = graph): Set<string> {
   const seen = new Set<string>([start]);
   const queue = [start];
   while (queue.length) {
     const u = queue.shift()!;
     for (const l of g.adj.get(u) ?? []) {
-      if (l.kind !== 'stairs' && !seen.has(l.to)) {
+      if (l.kind !== 'stairs' && !(opts.avoidClosed && l.closed) && !seen.has(l.to)) {
         seen.add(l.to);
         queue.push(l.to);
       }
@@ -290,7 +324,7 @@ export function reachableWithoutStairs(start: string, g: Graph = graph): Set<str
 }
 
 /** start에서 각 장소까지 최소로 지나야 하는 계단 구간 수 (0-1 BFS). 못 가는 곳은 Infinity */
-export function stairCounts(start: string, g: Graph = graph): Map<string, number> {
+export function stairCounts(start: string, opts: RouteOptions = {}, g: Graph = graph): Map<string, number> {
   const best = new Map<string, number>();
   for (const n of g.nodes) best.set(n.id, Infinity);
   if (!g.byId.has(start)) return best;
@@ -300,6 +334,7 @@ export function stairCounts(start: string, g: Graph = graph): Map<string, number
     const u = deque.shift()!;
     const du = best.get(u)!;
     for (const l of g.adj.get(u) ?? []) {
+      if (opts.avoidClosed && l.closed) continue;
       const w = l.kind === 'stairs' ? 1 : 0;
       if (du + w < best.get(l.to)!) {
         best.set(l.to, du + w);
@@ -319,8 +354,8 @@ export function difficultyOf(stairs: number): Difficulty {
 }
 
 /** start에서 계단 없이는 도달할 수 없는 이름 있는 장소 */
-export function unreachable(start: string, g: Graph = graph): SchoolNode[] {
-  const ok = reachableWithoutStairs(start, g);
+export function unreachable(start: string, opts: RouteOptions = {}, g: Graph = graph): SchoolNode[] {
+  const ok = reachableWithoutStairs(start, opts, g);
   return g.nodes.filter((n) => n.label && !ok.has(n.id));
 }
 

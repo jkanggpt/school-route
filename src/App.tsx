@@ -32,7 +32,7 @@ const QUICK: QuickPick[] = [
 
 const HOME = 'BY11';
 
-function readUrl(): { from: string | null; to: string | null; mode: Mode } {
+function readUrl(): { from: string | null; to: string | null; mode: Mode; avoidClosed: boolean } {
   const p = new URLSearchParams(window.location.search);
   const valid = (id: string | null) => (id && graph.byId.get(id)?.label ? id : null);
   const m = p.get('mode') as Mode | null;
@@ -40,14 +40,16 @@ function readUrl(): { from: string | null; to: string | null; mode: Mode } {
     from: p.has('from') ? valid(p.get('from')) : HOME,
     to: valid(p.get('to')),
     mode: m && MODES.includes(m) ? m : 'no-stairs',
+    avoidClosed: p.get('closed') === 'avoid',
   };
 }
 
-function buildUrl(from: string | null, to: string | null, mode: Mode): string {
+function buildUrl(from: string | null, to: string | null, mode: Mode, avoidClosed: boolean): string {
   const p = new URLSearchParams();
   if (from) p.set('from', from);
   if (to) p.set('to', to);
   p.set('mode', mode);
+  if (avoidClosed) p.set('closed', 'avoid');
   return `${window.location.origin}${window.location.pathname}?${p.toString()}`;
 }
 
@@ -81,13 +83,22 @@ export default function App() {
   const [from, setFrom] = useState<string | null>(initial.from);
   const [to, setTo] = useState<string | null>(initial.to);
   const [mode, setMode] = useState<Mode>(initial.mode);
+  const [avoidClosed, setAvoidClosed] = useState(initial.avoidClosed);
   const [toast, setToast] = useState('');
   const toastTimer = useRef<number>();
 
-  const result = useMemo(() => (from && to ? route(from, to, mode) : null), [from, to, mode]);
+  const result = useMemo(
+    () => (from && to ? route(from, to, mode, { avoidClosed }) : null),
+    [from, to, mode, avoidClosed],
+  );
+  // 경로가 평소 닫힌 길을 지나면, 그 길을 피하는 대체 경로도 미리 계산해 둔다
+  const alt = useMemo(
+    () => (from && to && !avoidClosed && result?.closedLegs.length ? route(from, to, mode, { avoidClosed: true }) : null),
+    [from, to, mode, avoidClosed, result],
+  );
   const steps = useMemo(() => (result ? describe(result.legs) : []), [result]);
   // 출발점 기준 최소 계단 수 → 지도 색과 '계단 없이 갈 수 없는 곳' 목록에 같이 쓴다
-  const counts = useMemo(() => (from ? stairCounts(from) : null), [from]);
+  const counts = useMemo(() => (from ? stairCounts(from, { avoidClosed }) : null), [from, avoidClosed]);
   const blocked = useMemo(() => {
     if (!counts) return { hard: [], veryHard: [] };
     const named = graph.nodes.filter((n) => n.label && (counts.get(n.id) ?? Infinity) > 0);
@@ -100,11 +111,11 @@ export default function App() {
   const resultRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    window.history.replaceState(null, '', buildUrl(from, to, mode));
-  }, [from, to, mode]);
+    window.history.replaceState(null, '', buildUrl(from, to, mode, avoidClosed));
+  }, [from, to, mode, avoidClosed]);
 
   const share = async () => {
-    const ok = await copyText(buildUrl(from, to, mode));
+    const ok = await copyText(buildUrl(from, to, mode, avoidClosed));
     setToast(ok ? '링크를 복사했어요' : '복사하지 못했어요. 주소창의 링크를 복사해 주세요');
     window.clearTimeout(toastTimer.current);
     toastTimer.current = window.setTimeout(() => setToast(''), 2500);
@@ -143,7 +154,17 @@ export default function App() {
           </div>
         </fieldset>
         <div aria-live="polite">
-          <Result from={from} to={to} mode={mode} result={result} steps={steps} onShare={share} />
+          <Result
+            from={from}
+            to={to}
+            mode={mode}
+            result={result}
+            steps={steps}
+            onShare={share}
+            avoidClosed={avoidClosed}
+            alt={alt}
+            onToggleClosed={() => setAvoidClosed((v) => !v)}
+          />
         </div>
         <p className="toast" role="status">
           {toast}
@@ -193,6 +214,7 @@ export default function App() {
           <li><i className="lg lg-stairs" />계단</li>
           <li><i className="lg lg-slope" />경사로</li>
           <li><i className="lg lg-elev" />엘리베이터</li>
+          <li><i className="x-legend" aria-hidden="true">✕</i>평소 닫힌 길</li>
           <li><i className="flag flag-start">출발</i></li>
           <li><i className="flag flag-end">도착</i></li>
         </ul>
@@ -265,9 +287,51 @@ interface ResultProps {
   result: RouteResult | null;
   steps: ReturnType<typeof describe>;
   onShare: () => void;
+  avoidClosed: boolean;
+  alt: RouteResult | null;
+  onToggleClosed: () => void;
 }
 
-function Result({ from, to, mode, result, steps, onShare }: ResultProps) {
+function verdictShort(r: RouteResult): string {
+  if (r.forced) return `계단 없이는 불가능 · 계단 ${r.stairs}구간`;
+  if (r.stairs > 0) return `계단 ${r.stairs}구간 · 약 ${Math.round(r.distance)}걸음`;
+  return `계단 없이 가능 · 약 ${Math.round(r.distance)}걸음`;
+}
+
+function ClosedNotice({ result, avoidClosed, alt, onToggle }: {
+  result: RouteResult;
+  avoidClosed: boolean;
+  alt: RouteResult | null;
+  onToggle: () => void;
+}) {
+  if (avoidClosed) {
+    return (
+      <div className="notice notice-info">
+        <p className="notice-title">평소 닫힌 길은 피해서 찾았어요</p>
+        <button type="button" className="notice-btn" onClick={onToggle}>
+          닫힌 길도 포함해서 보기
+        </button>
+      </div>
+    );
+  }
+  if (!result.closedLegs.length) return null;
+  const pairs = [...new Set(result.closedLegs.map((l) => `${nameOf(l.from)} ↔ ${nameOf(l.to)}`))];
+  return (
+    <div className="notice notice-closed" role="alert">
+      <p className="notice-title">
+        <span aria-hidden="true" className="x-badge">✕</span>
+        평소 닫혀 있는 길을 지나요
+      </p>
+      <p className="notice-sub">{pairs.join(', ')} — 문이 닫혀 있으면 지나갈 수 없어요.</p>
+      <button type="button" className="notice-btn" onClick={onToggle}>
+        닫힌 길 피해서 대체 경로 보기
+        {alt && <span className="notice-btn-sub">{verdictShort(alt)}</span>}
+      </button>
+    </div>
+  );
+}
+
+function Result({ from, to, mode, result, steps, onShare, avoidClosed, alt, onToggleClosed }: ResultProps) {
   if (!from || !to) {
     return (
       <div className="empty">
@@ -324,6 +388,8 @@ function Result({ from, to, mode, result, steps, onShare }: ResultProps) {
         <span className="verdict-sub">{sub}</span>
       </div>
 
+      <ClosedNotice result={result} avoidClosed={avoidClosed} alt={alt} onToggle={onToggleClosed} />
+
       <dl className="stats">
         <div>
           <dt>총 거리</dt>
@@ -353,6 +419,7 @@ function Result({ from, to, mode, result, steps, onShare }: ResultProps) {
               {s.text}
               <span className="step-meta">
                 <span className={`tag t-${s.kind}`}>{TAG[s.kind]}</span>
+                {s.closed && <span className="tag t-closed">✕ 평소 닫힘</span>}
                 {s.kind !== 'elevator' && <span className="step-dist">약 {Math.round(s.distance)}걸음</span>}
               </span>
             </span>
