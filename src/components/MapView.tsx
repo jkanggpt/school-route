@@ -71,7 +71,6 @@ const BOX_COLOR: Record<string, string> = {
   융합: '#2f8fa0',
   창의: '#8a7560',
   우암: '#66707f',
-  신관: '#7b6cc9',
 };
 const BOX_PAD = { x: 0.7, y: 0.6, z: 0.7 };
 type Vec3 = [number, number, number];
@@ -97,7 +96,7 @@ const BUILDINGS = (() => {
       i & 2 ? hi[1] : lo[1],
       i & 4 ? hi[2] : lo[2],
     ]);
-    return { name, label: name === '신관' ? '신관' : `${name}관`, color: BOX_COLOR[name] ?? '#888780', corners };
+    return { name, label: `${name}관`, color: BOX_COLOR[name] ?? '#888780', corners };
   });
 })();
 const BOX_EDGES: [number, number][] = [];

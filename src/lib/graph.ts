@@ -334,7 +334,7 @@ export interface Candidate {
   score: number;
 }
 
-const BUILDING_ORDER = ['예지', '의행', '융합', '창의', '신관', '우암', '야외'];
+const BUILDING_ORDER = ['예지', '의행', '융합', '창의', '우암', '야외'];
 
 export function candidateOf(id: string, g: Graph = graph): Candidate | null {
   const n = g.byId.get(id);

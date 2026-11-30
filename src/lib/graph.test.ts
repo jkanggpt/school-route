@@ -34,38 +34,26 @@ suite('route — 계단 불가', () => {
     expect(r.legs.some((l) => l.kind === 'slope')).toBe(true);
   });
 
-  it('게스트하우스는 강당(창의 엘리베이터)과 이어져 있지 않다', () => {
-    const bn30 = g.adj.get('BN30')!.map((l) => l.to);
-    expect(bn30).not.toContain('BC40');
-    expect(g.adj.get('BN30')!.every((l) => l.kind !== 'elevator')).toBe(true);
-    // 강당에서 게스트하우스로 가려면 계단을 거쳐야 한다
-    expect(route('BC40', 'BN30', 'no-stairs')!.forced).toBe(true);
+  it('신관·게스트하우스는 융합관에 있고 강당(창의)과 이어져 있지 않다', () => {
+    for (const id of ['BU31', 'BU40', 'BU50']) {
+      expect(g.byId.get(id)!.building).toBe('융합');
+      expect(g.adj.get(id)!.some((l) => g.byId.get(l.to)!.building === '창의')).toBe(false);
+    }
+    expect(route('BC40', 'BU40', 'no-stairs')!.forced).toBe(true);
   });
 
-  it('강당 → 신관 5층: 창의 엘리베이터 3층이 한 단계', () => {
-    const r = route('BC40', 'BN50', 'no-stairs')!;
-    const steps = describe(r.legs);
-    expect(steps).toHaveLength(1);
-    expect(steps[0].text).toContain('엘리베이터로 3층 올라가기');
-  });
-
-  it('예지로비 → 자습실: 융합 엘리베이터 이용', () => {
-    const r = route('BY11', 'BY22', 'no-stairs')!;
+  it('음악실 → 신관 5층: 융합 엘리베이터 4층이 한 단계', () => {
+    const r = route('BU10', 'BU50', 'no-stairs')!;
     expect(r.forced).toBe(false);
-    expect(r.stairs).toBe(0);
-    const elev = r.legs.filter((l) => l.kind === 'elevator');
-    expect(elev.length).toBeGreaterThan(0);
-    expect(elev.every((l) => g.byId.get(l.from)!.building === '융합')).toBe(true);
-  });
-
-  it('음악실 → 외강 3층: 엘리베이터 2층이 한 단계로 합쳐짐', () => {
-    const r = route('BU10', 'BU30', 'no-stairs')!;
-    expect(r.legs).toHaveLength(2);
     const steps = describe(r.legs);
     expect(steps).toHaveLength(1);
-    expect(steps[0].kind).toBe('elevator');
-    expect(steps[0].legs).toBe(2);
-    expect(steps[0].text).toContain('2층 올라가기');
+    expect(steps[0].text).toContain('엘리베이터로 4층 올라가기');
+  });
+
+  it('게스트하우스는 남사 3층 계단으로만 간다', () => {
+    const r = route('BY11', 'BU31', 'no-stairs')!;
+    expect(r.forced).toBe(true);
+    expect(r.legs.at(-1)!.from).toBe('BE30');
   });
 });
 
@@ -134,7 +122,8 @@ suite('search', () => {
     expect(search('ㅅㅊㄱ')[0].id).toBe('BW12');
     expect(search('vr')[0].id).toBe('BW10');
     expect(search('도서관')[0].id).toBe('BU21');
-    expect(search('신관').map((c) => c.id)).toEqual(expect.arrayContaining(['BN40', 'BN50']));
+    expect(search('신관').map((c) => c.id)).toEqual(expect.arrayContaining(['BU40', 'BU50']));
+    expect(search('신관')[0].text).toBe('신관 · 융합 4층');
   });
 
   it('이름 없는 노드는 후보에서 제외', () => {
@@ -149,9 +138,10 @@ suite('search', () => {
 });
 
 suite('unreachable', () => {
-  it('예지로비 기준 계단 없이 못 가는 이름 있는 장소 28곳 (지도 업데이트 전 23곳 + 남사 4·5층, 게스트하우스, 신관 2곳)', () => {
+  it('예지로비 기준 계단 없이 못 가는 이름 있는 장소 26곳 (지도 업데이트 전 23곳 + 남사 4·5층, 게스트하우스)', () => {
     const list = unreachable('BY11');
-    expect(list).toHaveLength(28);
+    expect(list).toHaveLength(26);
+    expect(list.map((n) => n.id)).not.toContain('BU50');
     expect(list.map((n) => n.id)).toContain('BE21');
     expect(list.map((n) => n.id)).not.toContain('BY31');
   });
@@ -163,10 +153,11 @@ suite('stairCounts / difficultyOf', () => {
     expect(c.get('BY11')).toBe(0);
     expect(c.get('BY22')).toBe(0);
     expect(c.get('BE21')).toBe(1);
-    expect(c.get('BE50')).toBe(2);
+    expect(c.get('BE50')).toBe(1); // 융합 엘리베이터로 신관 5층 → 계단 조금 내려가 남사 5층
+    expect(c.get('BW30')).toBe(2);
     expect(difficultyOf(c.get('BY22')!)).toBe('easy');
     expect(difficultyOf(c.get('BE21')!)).toBe('hard');
-    expect(difficultyOf(c.get('BE50')!)).toBe('very-hard');
+    expect(difficultyOf(c.get('BW30')!)).toBe('very-hard');
   });
 
   it('계단 0인 곳 = 계단 없이 갈 수 있는 곳', () => {
